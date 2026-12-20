@@ -154,7 +154,7 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
   }
   .head {
     gap: 8px;
