@@ -10,6 +10,8 @@ defineProps({
   paletteTarget: { type: String, default: null },
   paletteBig: { type: Boolean, default: false },
   redo: { type: Boolean, default: false },
+  highlights: { type: Map, default: () => new Map() },
+  ghosts: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['redo'])
 
@@ -66,7 +68,7 @@ function onPaletteDrag(piece, e) {
 <template>
   <div class="editor">
     <div class="board-wrap" :class="{ 'tool-stamp': tool !== 'move' }" @mousedown.capture="onBoardPress" @touchstart.capture="onBoardPress">
-      <ChessBoard ref="board" :fen="fen" editable :coordinates="coordinates" @change="(f) => (fen = f)" />
+      <ChessBoard ref="board" :fen="fen" editable :coordinates="coordinates" :highlights="highlights" :ghosts="ghosts" @change="(f) => (fen = f)" />
     </div>
     <Teleport defer :to="paletteTarget || 'body'" :disabled="!paletteTarget">
       <PiecePalette :tool="tool" :big="paletteBig" @pick="(t) => (tool = t)" :redo="redo" @drag="onPaletteDrag" @redo="emit('redo')" @clear="clear" />

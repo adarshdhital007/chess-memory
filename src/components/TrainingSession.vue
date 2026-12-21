@@ -1,5 +1,5 @@
 <script setup>
-import { Play, X, Check } from '@lucide/vue'
+import { Play, X, Check, Eye } from '@lucide/vue'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import PracticeLayout from './PracticeLayout.vue'
 import ChessBoard from './ChessBoard.vue'
@@ -25,6 +25,7 @@ const attempt = ref(EMPTY_FEN)
 const result = ref(null)
 const view = ref('mine')
 const hoverSquare = ref(null)
+const peeking = ref(false) // eye button held: show a live diff on the recall board
 
 const pieceCount = computed(() => countPieces(props.fen))
 const placedCount = computed(() => countPieces(attempt.value))
@@ -47,6 +48,7 @@ const fillMin = computed(() => {
 })
 
 function setPhase(p) {
+  peeking.value = false
   phase.value = p
   emit('phase', p)
 }
@@ -67,6 +69,22 @@ function submit() {
   view.value = 'mine'
   setPhase('result')
 }
+
+// live comparison while the eye is held; nothing is submitted or stored
+const peekBoard = computed(() => {
+  if (!peeking.value) return { highlights: new Map(), ghosts: [] }
+  const sq = comparePositions(props.fen, attempt.value).squares
+  return {
+    highlights: new Map(sq.map((s) => [s.key, `cm-${s.status}`])),
+    ghosts: sq.filter((s) => s.status === STATUS.missing).map((s) => ({ key: s.key, piece: s.expected })),
+  }
+})
+
+function peekStart(e) {
+  e.currentTarget.setPointerCapture?.(e.pointerId)
+  peeking.value = true
+}
+const peekEnd = () => (peeking.value = false)
 
 const resultBoard = computed(() => {
   if (!result.value) return null
@@ -114,7 +132,7 @@ onBeforeUnmount(() => {
     <template #header><slot name="header" /></template>
 
     <template #board>
-      <BoardEditor v-if="phase === 'recall'" v-model="attempt" palette-target="#palette-slot" palette-big redo @redo="emit('redo')" />
+      <BoardEditor v-if="phase === 'recall'" v-model="attempt" palette-target="#palette-slot" palette-big redo :highlights="peekBoard.highlights" :ghosts="peekBoard.ghosts" @redo="emit('redo')" />
       <ChessBoard v-else-if="phase === 'result'" :fen="resultBoard.fen" :highlights="resultBoard.highlights" :ghosts="resultBoard.ghosts" />
       <div v-else class="study-board">
         <!-- empty until revealed: a blurred position would leak silhouettes -->
@@ -154,6 +172,21 @@ onBeforeUnmount(() => {
       <template v-if="phase === 'result'"><slot name="result-actions" /></template>
       <template v-else>
         <button v-if="phase !== 'ready'" class="btn icon" aria-label="Quit round" title="Quit round" @click="emit('abort')"><X /></button>
+        <button
+          v-if="phase === 'recall'"
+          class="btn icon peek"
+          :class="{ held: peeking }"
+          aria-label="Hold to compare with the original"
+          title="Hold to compare with the original"
+          @pointerdown.prevent="peekStart"
+          @pointerup="peekEnd"
+          @pointercancel="peekEnd"
+          @lostpointercapture="peekEnd"
+          @keydown.space.enter.prevent="peeking = true"
+          @keyup.space.enter="peekEnd"
+          @blur="peekEnd"
+          @contextmenu.prevent
+        ><Eye /></button>
         <button v-if="phase === 'ready'" class="btn primary" @click="startStudy"><Play fill="currentColor" /> Reveal <kbd>Space</kbd></button>
         <button v-else-if="phase === 'study'" class="btn primary" @click="beginRecall">I’ve got it <kbd>Space</kbd></button>
         <button v-else class="btn primary" @click="submit">
@@ -282,6 +315,16 @@ onBeforeUnmount(() => {
 }
 .urgent .secs {
   color: var(--bad);
+}
+
+.peek {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.peek.held {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .count {
