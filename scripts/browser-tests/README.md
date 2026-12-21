@@ -25,6 +25,7 @@ screenshot". Everything below is that, wrapped in small helpers.
 | `lib/cdp.mjs` | `connect()` returns the helpers: `ev` (run JS in the page), `tap` and `move` (real mouse clicks on board squares), `key`, `waitUntil`, `freshStart`, `setPrefs`, `screenshot`. |
 | `lib/check.mjs` | `check(name, ok)` prints PASS or FAIL; `done()` sets the exit code. |
 | `play.test.mjs` | Premoves, the move judging (best, inaccuracy, mistake, blunder), the move list, looking back with the arrow keys, undo, and the Resign / New game button. |
+| `coordinates.test.mjs` | Checks the Coordinates games list (seeded games, newest first, best marked). `--full` also plays a real 30 s game and checks it is saved. |
 | `focus-outline.test.mjs` | Presses Tab and checks that no focus ring is drawn. |
 | `elo-calibration.mjs` | Plays two Stockfish settings against each other and turns the score into an Elo difference. |
 

@@ -9,6 +9,7 @@ export const prefs = useLocalStorage(
     customFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR',
     coordsColor: 'white',
     coordsBest: {},
+    coordsGames: [],
     playColor: 'random',
     playElo: 'max',
     playGame: null,

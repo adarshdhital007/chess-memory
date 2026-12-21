@@ -73,7 +73,37 @@ try {
   await wait(3500)
   const fb = await page.text('.fb')
   check('2.g4 is called a blunder', /Blunder/.test(fb ?? ''), fb)
-  check('the best move is shown as an arrow', (await page.ev(`document.querySelectorAll('svg.cg-shapes line').length`)) > 0)
+
+  // ---------- the best-move arrow belongs to the position after your move ----------
+  const arrowCount = () => page.ev(`document.querySelectorAll('svg.cg-shapes line').length`)
+  await wait(3500) // Stockfish has replied to 2.g4
+  check('no arrow once the position has moved on', (await arrowCount()) === 0, `${await arrowCount()} arrows`)
+  check('but the verdict stays', /Blunder/.test((await page.text('.fb')) ?? ''))
+  await page.ev(`[...document.querySelectorAll('.mv')].find(b => b.innerText === 'g4').click()`)
+  await wait(400)
+  check('looking back at your move shows the arrow again', (await arrowCount()) > 0, `${await arrowCount()} arrows`)
+  await page.key('ArrowRight')
+  check('and stepping on takes it away', (await arrowCount()) === 0)
+
+  // ---------- fast moves: a judgement only counts for its own move ----------
+  await page.setPrefs({ playGame: { pgn: '1. e4 e5', me: 'white' } })
+  await page.goto(app.url + '?v=' + Date.now())
+  await ready()
+  await page.move('d1', 'h5')
+  await wait(150)
+  await page.move('b1', 'c3') // a premove, played the moment Stockfish answers
+  await wait(6500)
+  const fast = await page.text('.fb')
+  check('the verdict is for the last move, not an earlier one', /Nc3/.test(fast ?? ''), fast)
+
+  // ---------- New game while Stockfish is thinking ----------
+  await page.setPrefs({ playColor: 'black', playGame: null })
+  await page.goto(app.url + '?v=' + Date.now())
+  await wait(1800) // Stockfish is working on its first move
+  await page.clickText('.actions .btn', 'New game')
+  await wait(4000)
+  const status = await page.text('.status')
+  check('a new game right then still plays on', !/couldn.t start/.test(status) && (await moveList()).length > 0, `${status} / ${await moveList()}`)
 
   // ---------- no focus outlines ----------
   await page.key('Tab')

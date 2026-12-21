@@ -33,6 +33,14 @@ watch(
 )
 
 const best = computed(() => prefs.value.coordsBest[orientation.value] ?? 0)
+
+const fmtWhen = (t) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(t)
+// the best score so far for each side, to mark the games that reached it
+const bestBySide = computed(() => {
+  const out = {}
+  for (const g of prefs.value.coordsGames) out[g.side] = Math.max(out[g.side] ?? 0, g.score)
+  return out
+})
 const accuracy = computed(() => {
   const total = score.value + misses.value
   return total ? Math.round((score.value / total) * 100) : 0
@@ -55,9 +63,16 @@ function stop() {
   target.value = null
 }
 
+const MAX_GAMES = 300
+
 function finish() {
   phase.value = 'done'
   lastScore.value = score.value
+  // every finished game is kept, newest first: when, which side, found, missed, accuracy
+  prefs.value.coordsGames = [
+    { t: Date.now(), side: orientation.value, score: score.value, misses: misses.value, acc: accuracy.value },
+    ...prefs.value.coordsGames,
+  ].slice(0, MAX_GAMES)
   if (score.value > best.value) {
     prefs.value.coordsBest[orientation.value] = score.value
     newBest.value = true
@@ -154,6 +169,25 @@ onBeforeUnmount(() => {
           <span class="n">{{ prefs.coordsBest.black ?? 0 }}</span>
           <span class="l">best as black</span>
         </div>
+      </div>
+
+      <!-- every finished game, newest first -->
+      <div v-if="phase !== 'running'" class="games" aria-label="Played games">
+        <div class="games-head">
+          <span>Games</span>
+          <span class="count">{{ prefs.coordsGames.length }}</span>
+        </div>
+        <p v-if="!prefs.coordsGames.length" class="games-empty">Finished games are kept here.</p>
+        <ol v-else class="games-list">
+          <li v-for="g in prefs.coordsGames" :key="g.t" class="game">
+            <span class="g-score" :class="{ top: g.score === bestBySide[g.side] && g.score > 0 }">{{ g.score }}</span>
+            <span class="g-main">
+              <span class="g-side">{{ g.side }}</span>
+              <span class="g-when">{{ fmtWhen(g.t) }}</span>
+            </span>
+            <span class="g-acc">{{ g.acc }}%</span>
+          </li>
+        </ol>
       </div>
     </template>
 
@@ -294,5 +328,83 @@ onBeforeUnmount(() => {
 }
 .mono {
   font-family: var(--font-mono);
+}
+
+/* every finished game */
+.games {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface-1);
+}
+.games-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.count {
+  font-variant-numeric: tabular-nums;
+}
+.games-empty {
+  margin: 0;
+  padding: 10px 10px 14px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+.games-list {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  font-variant-numeric: tabular-nums;
+}
+.game {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+.game:nth-child(odd) {
+  background: rgb(255 255 255 / 0.035);
+}
+.g-score {
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+.g-score.top {
+  color: var(--accent);
+}
+.g-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.g-side {
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+.g-when {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+.g-acc {
+  font-size: 0.85rem;
+  color: var(--text-dim);
 }
 </style>

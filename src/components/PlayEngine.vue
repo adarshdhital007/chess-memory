@@ -27,6 +27,7 @@ const loading = ref(true)
 const failed = ref(false)
 const resigned = ref(false)
 let gameId = 0
+let moveSeq = 0 // counts your moves: a judgement only counts for the move it was made for
 
 const tick = () => version.value++
 const meColor = computed(() => (me.value === 'white' ? 'w' : 'b'))
@@ -64,9 +65,11 @@ const play = computed(() => {
 })
 
 // after a slip, the move you should have played
+// It belongs to the board right after your move, so it shows only there (and when you look back at it): once
+// Stockfish has replied the position is a different one, and an arrow left over would look like advice for it.
 const arrows = computed(() => {
   const f = feedback.value
-  if (!f || f.kind === 'best' || f.kind === 'good' || !f.bestUci) return []
+  if (!f || f.kind === 'best' || f.kind === 'good' || !f.bestUci || f.ply !== displayPly.value) return []
   return [{ orig: f.bestUci.slice(0, 2), dest: f.bestUci.slice(2, 4), brush: 'green' }]
 })
 
@@ -159,16 +162,18 @@ function startPreEval() {
 
 async function assess(preFen, move) {
   const id = gameId
+  const seq = moveSeq
+  const ply = game.history().length - 1 // your move's place in the game
   // the position right after your move: Stockfish may reply before the judging is done
   const afterFen = game.fen()
   const mated = game.isCheckmate()
   const ended = game.isGameOver()
   const entry = pre?.fen === preFen ? pre : { fen: preFen, promise: analyst.evaluate(preFen, PRE_EVAL_MS).catch(() => null) }
-  analyst.stopSearch() // don't wait out the whole search
+  analyst.hurry(preFen) // don't wait out the whole search
   const before = await entry.promise
-  if (id !== gameId || !before) return
+  if (id !== gameId || seq !== moveSeq || !before) return
   const after = ended ? null : await analyst.evaluate(afterFen, POST_EVAL_MS).catch(() => null)
-  if (id !== gameId) return // a new game or an undo came meanwhile
+  if (id !== gameId || seq !== moveSeq) return // a new game, an undo or your next move came meanwhile
 
   const played = move.from + move.to + (move.promotion ?? '')
   const isBest = !!before.best && played.slice(0, 4) === before.best.slice(0, 4)
@@ -187,7 +192,7 @@ async function assess(preFen, move) {
       bestSan = null
     }
   }
-  feedback.value = { san: move.san, kind, loss: Math.round(loss), bestSan, bestUci: isBest ? null : before.best }
+  feedback.value = { san: move.san, kind, loss: Math.round(loss), bestSan, bestUci: isBest ? null : before.best, ply }
   if (kind !== 'good') tally.value[kind]++
 }
 
@@ -233,6 +238,7 @@ function onMove(from, to) {
     return
   }
   feedback.value = null
+  moveSeq++
   tick()
   save()
   assess(preFen, move)
@@ -328,7 +334,7 @@ onBeforeUnmount(() => {
     <template #header><slot name="header" /></template>
 
     <template #board>
-      <ChessBoard ref="board" :fen="shownFen" :orientation="me" :coordinates="true" :play="boardPlay" :arrows="reviewing ? [] : arrows" @move="onMove" />
+      <ChessBoard ref="board" :fen="shownFen" :orientation="me" :coordinates="true" :play="boardPlay" :arrows="arrows" @move="onMove" />
     </template>
 
     <div class="status" :class="result?.outcome" aria-live="polite">

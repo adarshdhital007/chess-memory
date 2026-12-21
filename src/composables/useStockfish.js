@@ -5,6 +5,7 @@ export function useStockfish() {
   let worker = null
   let readyPromise = null
   let onBest = null
+  let outstanding = 0 // searches started and not yet answered: a stopped search still answers, late
   let score = null // the engine's last evaluation of the position it's searching: { type: 'cp' | 'mate', value }
 
   function start() {
@@ -18,6 +19,9 @@ export function useStockfish() {
           const m = / score (cp|mate) (-?\d+)/.exec(line)
           if (m) score = { type: m[1], value: Number(m[2]) }
         } else if (line.startsWith('bestmove')) {
+          // the answer of a search that was stopped comes after the next one was started: it isn't the next one's
+          outstanding = Math.max(0, outstanding - 1)
+          if (outstanding > 0) return
           const done = onBest
           onBest = null
           const uci = line.split(' ')[1]
@@ -42,36 +46,55 @@ export function useStockfish() {
         worker.postMessage(`setoption name UCI_Elo value ${level.id}`)
       }
       worker.postMessage(`position fen ${fen}`)
+      outstanding++
       worker.postMessage(`go movetime ${ms}`)
     })
   }
 
   // full-strength analysis: { best, score } for the side to move. Searches run one after another.
   let chain = Promise.resolve()
+  let running = null // the position being searched now
+  const queued = new Set() // positions waiting for their turn
+  const hurried = new Set() // those of them whose answer is wanted now
   function evaluate(fen, ms = 700) {
     const run = async () => {
       await start()
+      queued.delete(fen)
       return new Promise((resolve) => {
         score = null
-        onBest = (best) => resolve({ best, score })
+        running = fen
+        onBest = (best) => {
+          running = null
+          resolve({ best, score })
+        }
         worker.postMessage('setoption name UCI_LimitStrength value false')
         worker.postMessage(`position fen ${fen}`)
-        worker.postMessage(`go movetime ${ms}`)
+        outstanding++
+        worker.postMessage(`go movetime ${hurried.delete(fen) ? 120 : ms}`)
       })
     }
+    queued.add(fen)
     const p = chain.then(run, run)
     chain = p.catch(() => {})
     return p
   }
 
-  // ends the search that's running now; it answers with what it has so far
-  function stopSearch() {
-    worker?.postMessage('stop')
+  // wants the answer for this position now: ends its search early, or shortens it if it hasn't begun.
+  // It never cuts short a search of some other position.
+  function hurry(fen) {
+    if (running === fen) worker?.postMessage('stop')
+    else if (queued.has(fen)) hurried.add(fen)
   }
 
   function newGame() {
     worker?.postMessage('stop')
+    // whoever is waiting for the stopped search gets "no answer" at once, so nothing stays stuck behind it
+    const waiting = onBest
     onBest = null
+    waiting?.(null)
+    running = null
+    queued.clear()
+    hurried.clear()
     worker?.postMessage('ucinewgame')
   }
 
@@ -82,5 +105,5 @@ export function useStockfish() {
     onBest = null
   }
 
-  return { start, bestMove, evaluate, stopSearch, newGame, stop }
+  return { start, bestMove, evaluate, hurry, newGame, stop }
 }
