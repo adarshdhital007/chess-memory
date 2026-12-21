@@ -1,52 +1,50 @@
 <script setup>
-import { computed } from 'vue'
-import { LEVELS } from '../data/levels.js'
+import { ref, computed, inject, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import MemoryLevelPicker from './MemoryLevelPicker.vue'
 import { prefs } from '../composables/usePrefs.js'
+import { thumb } from '../composables/useTabThumb.js'
 
 const mode = defineModel({ type: String, required: true })
-defineProps({ caption: { type: String, default: '' } })
+defineProps({ caption: { type: String, default: '' }, lock: { type: Boolean, default: false } })
 
+const chess = inject('chess', false) // the Play tab only shows at /chess
 const isCoords = computed(() => mode.value === 'coords')
 const isPlay = computed(() => mode.value === 'play')
 const isMemory = computed(() => !isCoords.value && !isPlay.value)
 
-const memoryModes = [
-  ...LEVELS.map((l) => ({ id: String(l.id), label: String(l.id), title: `Level ${l.id} · ${l.name} (${l.pieces[0]} to ${l.pieces[1]} pieces)` })),
-  { id: 'daily', label: 'Daily', wide: true, title: 'Daily position' },
-  { id: 'custom', label: 'Custom', wide: true, title: 'Custom position' },
-]
+// the highlight is one box that slides under the active tab
+const tabsEl = ref(null)
+const measure = () => {
+  const btn = tabsEl.value?.querySelector('button.on')
+  if (btn) thumb.value = { left: btn.offsetLeft, width: btn.offsetWidth }
+}
+watch([mode, () => chess], () => nextTick(measure))
+onMounted(() => {
+  // first paint at the old spot, then move: that is what makes it slide
+  if (thumb.value.width) requestAnimationFrame(() => requestAnimationFrame(measure))
+  else measure()
+  window.addEventListener('resize', measure)
+})
+onBeforeUnmount(() => window.removeEventListener('resize', measure))
 
 function setTab(tab) {
   if (isMemory.value) prefs.value.lastMemoryMode = mode.value
   if (tab === 'coords' || tab === 'play') mode.value = tab
-  else if (!isMemory.value) mode.value = prefs.value.lastMemoryMode || '1'
+  else if (!isMemory.value) mode.value = /^([1-6]|custom)$/.test(prefs.value.lastMemoryMode) ? prefs.value.lastMemoryMode : '1' // an old saved 'daily' falls back to level 1
 }
 </script>
 
 <template>
-  <div class="tabs" role="tablist" aria-label="Trainer">
+  <div v-if="!chess" ref="tabsEl" class="tabs" role="tablist" aria-label="Trainer">
+    <span class="thumb" aria-hidden="true" :style="{ left: thumb.left + 'px', width: thumb.width + 'px' }" />
     <button role="tab" :aria-selected="isMemory" :class="{ on: isMemory }" @click="setTab('memory')">Memory</button>
     <button role="tab" :aria-selected="isCoords" :class="{ on: isCoords }" @click="setTab('coords')">Coordinates</button>
-    <button role="tab" :aria-selected="isPlay" :class="{ on: isPlay }" @click="setTab('play')">Play</button>
-  </div>
-
-  <div v-if="isMemory" class="levels" role="radiogroup" aria-label="Level">
-    <button
-      v-for="m in memoryModes"
-      :key="m.id"
-      role="radio"
-      :aria-checked="mode === m.id"
-      :aria-label="m.title"
-      :title="m.title"
-      :class="{ on: mode === m.id, wide: m.wide }"
-      @click="mode = m.id"
-    >
-      {{ m.label }}
-    </button>
+    <button v-if="chess" role="tab" :aria-selected="isPlay" :class="{ on: isPlay }" @click="setTab('play')">Play</button>
   </div>
 
   <div class="row">
     <span class="caption">{{ caption }}</span>
+    <MemoryLevelPicker v-if="isMemory && !chess" v-model="mode" :disabled="lock" />
     <slot name="control" />
   </div>
 </template>
@@ -54,13 +52,24 @@ function setTab(tab) {
 <style scoped>
 .tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 3px;
   padding: 3px;
   border-radius: 12px;
   background: var(--surface-2);
+  position: relative;
+}
+.thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 9px;
+  background: var(--surface-4);
+  transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .tabs button {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -78,45 +87,21 @@ function setTab(tab) {
   color: var(--text);
 }
 .tabs button.on {
-  background: var(--surface-4);
   color: var(--text);
 }
 
-.levels {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr)) auto auto;
-  gap: 4px;
-}
-.levels button {
-  display: grid;
-  place-items: center;
-  height: 2.3rem;
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.levels button:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-.levels button.on {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
+/* the row holds the caption and the pickers */
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   min-height: 2.25rem;
 }
 .caption {
+  flex: 1;
+  min-width: 0;
   font-size: 0.88rem;
   color: var(--text-dim);
   white-space: nowrap;

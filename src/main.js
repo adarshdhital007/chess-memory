@@ -4,8 +4,11 @@ import '@lichess-org/chessground/assets/chessground.brown.css'
 import '@lichess-org/chessground/assets/chessground.cburnett.css'
 import './styles/main.css'
 import App from './App.vue'
+import { resumeMusicOnTap, preloadMusic } from './composables/useMusic.js'
 
 createApp(App).mount('#app')
+resumeMusicOnTap()
+preloadMusic()
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

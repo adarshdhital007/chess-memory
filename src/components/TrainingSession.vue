@@ -1,5 +1,5 @@
 <script setup>
-import { Play, X, Check, Eye } from '@lucide/vue'
+import { Play, X, Check, Eye, Music } from '@lucide/vue'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import PracticeLayout from './PracticeLayout.vue'
 import ChessBoard from './ChessBoard.vue'
@@ -11,6 +11,7 @@ import { useWindowSize } from '@vueuse/core'
 import { useCountdown } from '../composables/useCountdown.js'
 import { comparePositions, STATUS } from '../lib/compare.js'
 import { EMPTY_FEN, countPieces } from '../lib/fen.js'
+import { playing, trackTitle, toggleMusic, musicSupported } from '../composables/useMusic.js'
 
 const props = defineProps({
   fen: { type: String, required: true },
@@ -38,7 +39,7 @@ const diffRows = computed(() => (viewportH.value >= 800 ? 3 : viewportH.value >=
 const diffMax = computed(() => diffRows.value * 3)
 const fillMin = computed(() => {
   if (phase.value === 'study') return 72
-  if (phase.value === 'recall') return 124
+  if (phase.value === 'recall' || phase.value === 'ready') return 124
   if (phase.value === 'result') {
     if (!mistakeCount.value) return 36
     const rows = Math.min(diffRows.value, Math.ceil(mistakeCount.value / 3))
@@ -54,6 +55,7 @@ function setPhase(p) {
 }
 
 function startStudy() {
+  attempt.value = EMPTY_FEN // whatever was put on the board while waiting is cleared
   setPhase('study')
   countdown.start(props.studySeconds)
 }
@@ -132,16 +134,10 @@ onBeforeUnmount(() => {
     <template #header><slot name="header" /></template>
 
     <template #board>
-      <BoardEditor v-if="phase === 'recall'" v-model="attempt" palette-target="#palette-slot" palette-big redo :highlights="peekBoard.highlights" :ghosts="peekBoard.ghosts" @redo="emit('redo')" />
+      <BoardEditor v-if="phase === 'recall' || phase === 'ready'" v-model="attempt" palette-target="#palette-slot" palette-big :redo="phase === 'recall'" :highlights="peekBoard.highlights" :ghosts="peekBoard.ghosts" @redo="emit('redo')" />
       <ChessBoard v-else-if="phase === 'result'" :fen="resultBoard.fen" :highlights="resultBoard.highlights" :ghosts="resultBoard.ghosts" />
       <div v-else class="study-board">
-        <!-- empty until revealed: a blurred position would leak silhouettes -->
-        <ChessBoard :fen="phase === 'ready' ? EMPTY_FEN : fen" />
-        <Transition name="fade">
-          <button v-if="phase === 'ready'" class="veil" aria-label="Reveal position" @click="startStudy">
-            <span class="veil-play"><Play :size="26" fill="currentColor" /></span>
-          </button>
-        </Transition>
+        <ChessBoard :fen="fen" />
       </div>
     </template>
 
@@ -164,13 +160,14 @@ onBeforeUnmount(() => {
       <DiffList v-else-if="phase === 'result'" v-model:hover="hoverSquare" :result="result" :max="diffMax" />
 
       <div v-if="phase !== 'result'" id="palette-slot" class="palette-slot" :class="{ 'desktop-only': phase === 'study' }">
-        <PiecePalette v-if="phase !== 'recall'" big disabled redo />
+        <PiecePalette v-if="phase === 'study'" big disabled redo />
       </div>
     </template>
 
     <template #actions>
       <template v-if="phase === 'result'"><slot name="result-actions" /></template>
       <template v-else>
+        <button v-if="musicSupported()" class="btn icon music" :class="{ on: playing }" :aria-pressed="playing" :aria-label="playing ? 'Turn the music off' : 'Play piano music'" :title="playing ? `Music on · ${trackTitle}` : 'Play piano music'" @click="toggleMusic"><Music /></button>
         <button v-if="phase !== 'ready'" class="btn icon" aria-label="Quit round" title="Quit round" @click="emit('abort')"><X /></button>
         <button
           v-if="phase === 'recall'"
@@ -187,8 +184,8 @@ onBeforeUnmount(() => {
           @blur="peekEnd"
           @contextmenu.prevent
         ><Eye /></button>
-        <button v-if="phase === 'ready'" class="btn primary" @click="startStudy"><Play fill="currentColor" /> Reveal <kbd>Space</kbd></button>
-        <button v-else-if="phase === 'study'" class="btn primary" @click="beginRecall">I’ve got it <kbd>Space</kbd></button>
+        <button v-if="phase === 'ready'" class="btn primary" @click="startStudy"><Play fill="currentColor" /> Reveal</button>
+        <button v-else-if="phase === 'study'" class="btn primary" @click="beginRecall">I’ve got it</button>
         <button v-else class="btn primary" @click="submit">
           <Check /> Check <span class="count">{{ placedCount }}/{{ pieceCount }}</span> <kbd>⌘ Enter</kbd>
         </button>
@@ -200,35 +197,6 @@ onBeforeUnmount(() => {
 <style scoped>
 .study-board {
   position: relative;
-}
-.veil {
-  position: absolute;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  border-radius: 6px;
-  background: rgb(20 20 20 / 0.62);
-  color: var(--text-dim);
-}
-.veil-play {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  padding-left: 4px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 10px 30px -6px rgb(255 255 255 / 0.25);
-  transition: transform 0.15s;
-}
-.veil:hover .veil-play {
-  transform: scale(1.06);
-  background: var(--accent-hover);
 }
 
 .big-count {
@@ -317,6 +285,10 @@ onBeforeUnmount(() => {
   color: var(--bad);
 }
 
+.music.on {
+  background: var(--surface-4);
+  color: var(--text);
+}
 .peek {
   touch-action: none;
   user-select: none;

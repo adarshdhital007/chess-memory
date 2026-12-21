@@ -13,7 +13,8 @@ function walk(dir) {
 
 const files = walk(distDir)
   .map((full) => relative(distDir, full).split('\\').join('/'))
-  .filter((f) => f !== 'sw.js' && !f.startsWith('.'))
+  // the music is big, so it is fetched when played and not stored up front
+  .filter((f) => f !== 'sw.js' && !f.startsWith('.') && !f.startsWith('audio/'))
 
 const urls = ['/', ...files.map((f) => `/${f}`)]
 

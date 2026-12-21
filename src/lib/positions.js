@@ -85,7 +85,7 @@ export function randomPosition(count, rng) {
   return piecesToFen(pieces)
 }
 
-// deterministic per seed, which keeps the daily position stable
+// deterministic per seed
 export function generatePosition(level, seed) {
   const rng = createRng(seed)
   const [min, max] = level.pieces

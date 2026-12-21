@@ -135,10 +135,7 @@ defineExpose({
 .board-frame {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 6px;
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.35),
-    0 18px 40px -12px rgb(0 0 0 / 0.55);
+  border-radius: 0;
   overflow: hidden;
 }
 .board {

@@ -10,12 +10,19 @@ import { EMPTY_FEN } from '../lib/fen.js'
 
 const DURATION = 30
 
+// before a round the board shows every square's name, with one lit as the example
+const EXAMPLE = 'e7'
+
 const phase = ref('idle')
 const orientation = ref('white')
 const target = ref(null)
 const score = ref(0)
 const misses = ref(0)
 const flash = ref(new Map())
+// the wrong clicks of this round, newest first: kept for review after it ends, cleared when the next one starts
+const missLog = ref([])
+// the how-it-works card on the board, shown until it is dismissed once
+const hintOpen = computed(() => phase.value === 'idle' && !prefs.value.coordsHintSeen)
 const lastScore = ref(null)
 const newBest = ref(false)
 const board = ref(null)
@@ -33,6 +40,12 @@ watch(
 )
 
 const best = computed(() => prefs.value.coordsBest[orientation.value] ?? 0)
+// every square name, in the order they sit on the board from the top left
+const squareNames = computed(() => {
+  const files = orientation.value === 'white' ? [...'abcdefgh'] : [...'hgfedcba']
+  const ranks = orientation.value === 'white' ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8]
+  return ranks.flatMap((r) => files.map((f) => `${f}${r}`))
+})
 
 const fmtWhen = (t) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(t)
 // the best score so far for each side, to mark the games that reached it
@@ -51,6 +64,7 @@ function start() {
   orientation.value = pick === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : pick
   score.value = 0
   misses.value = 0
+  missLog.value = []
   newBest.value = false
   target.value = randomSquare()
   phase.value = 'running'
@@ -111,6 +125,7 @@ function onPress(e) {
     target.value = randomSquare(target.value)
   } else {
     misses.value++
+    missLog.value.unshift({ id: misses.value, want: target.value, got: key })
   }
 }
 
@@ -139,9 +154,13 @@ onBeforeUnmount(() => {
             <span :key="`${score}-${target}`" class="t-now">{{ target }}</span>
           </Transition>
         </div>
-        <button v-else class="veil" aria-label="Start" @click="start">
-          <span class="veil-play"><Play :size="26" fill="currentColor" /></span>
-        </button>
+        <div v-if="hintOpen" class="hint" role="dialog" aria-label="How it works">
+          <p>A square name shows up. Click that square on the board as fast as you can. If it says <b>{{ EXAMPLE }}</b>, click the lit square. You get 30 seconds.</p>
+          <button class="btn primary" @click="prefs.coordsHintSeen = true">Got it</button>
+        </div>
+        <div v-if="phase === 'idle' && !prefs.coordsHintSeen" class="names" aria-hidden="true">
+          <span v-for="sq in squareNames" :key="sq" :class="{ hit: sq === EXAMPLE }">{{ sq }}</span>
+        </div>
       </div>
     </template>
 
@@ -171,6 +190,22 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <!-- the squares clicked by mistake this round: what was asked, what was clicked -->
+      <section v-if="missLog.length" class="misses" aria-label="Misses this round">
+        <header class="misses-head">
+          <span>Misses</span>
+          <span class="count">{{ missLog.length }}</span>
+        </header>
+        <ol class="miss-list">
+          <li v-for="m in missLog" :key="m.id" class="miss">
+            <span class="m-want">{{ m.want }}</span>
+            <span class="m-arrow" aria-hidden="true">→</span>
+            <span class="m-got">{{ m.got }}</span>
+            <span class="m-note">you clicked {{ m.got }}</span>
+          </li>
+        </ol>
+      </section>
+
       <!-- every finished game, newest first -->
       <div v-if="phase !== 'running'" class="games" aria-label="Played games">
         <div class="games-head">
@@ -197,13 +232,125 @@ onBeforeUnmount(() => {
       </template>
       <button v-else class="btn primary" @click="start">
         <component :is="phase === 'done' ? RotateCcw : Play" :fill="phase === 'done' ? 'none' : 'currentColor'" />
-        {{ phase === 'done' ? 'Again' : 'Start' }} <kbd>Space</kbd>
+        {{ phase === 'done' ? 'Again' : 'Start' }}
       </button>
     </template>
   </PracticeLayout>
 </template>
 
 <style scoped>
+/* the names written on the board before a round */
+.names {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  pointer-events: none;
+}
+.names span {
+  display: grid;
+  place-items: center;
+  font-size: 3.2cqw;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.78);
+}
+.names span.hit {
+  color: #fff;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 0.5cqw rgb(255 255 255 / 0.9);
+}
+.hint {
+  position: absolute;
+  z-index: 25;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(86%, 340px);
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface-1);
+  border: 1px solid var(--surface-4);
+  box-shadow: 0 20px 50px -10px rgb(0 0 0 / 0.7);
+}
+.hint p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.hint b {
+  color: var(--text);
+}
+.misses {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 0;
+  border-radius: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.misses-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 2.3rem;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.miss-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.miss {
+  display: grid;
+  grid-template-columns: auto auto auto 1fr;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.miss:last-child {
+  border-bottom: none;
+}
+.m-want {
+  font-weight: 800;
+}
+.m-arrow {
+  color: var(--text-dim);
+}
+.m-got {
+  font-weight: 800;
+  color: var(--bad);
+}
+.m-note {
+  text-align: right;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+.teach {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.teach b {
+  color: var(--text);
+}
 .coord-board {
   position: relative;
   container-type: inline-size;
@@ -242,31 +389,6 @@ onBeforeUnmount(() => {
 .slide-leave-to {
   transform: translateX(-60%);
   opacity: 0;
-}
-.veil {
-  position: absolute;
-  inset: 0;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  background: rgb(20 20 20 / 0.45);
-}
-.veil-play {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  padding-left: 4px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 10px 30px -6px rgb(255 255 255 / 0.25);
-  transition: transform 0.15s;
-}
-.veil:hover .veil-play {
-  transform: scale(1.06);
-  background: var(--accent-hover);
 }
 
 .track {
@@ -370,17 +492,19 @@ onBeforeUnmount(() => {
   list-style: none;
   scrollbar-width: thin;
   font-variant-numeric: tabular-nums;
+  padding: 4px;
 }
 .game {
   display: grid;
   grid-template-columns: 2.6rem 1fr auto;
   align-items: center;
   gap: 8px;
-  padding: 7px 10px;
-  border-radius: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  transition: background 0.18s ease;
 }
-.game:nth-child(odd) {
-  background: rgb(255 255 255 / 0.035);
+.game:hover {
+  background: var(--surface-2);
 }
 .g-score {
   font-size: 1.1rem;

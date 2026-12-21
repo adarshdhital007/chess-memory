@@ -1,5 +1,5 @@
 <script setup>
-import { Swords, Flag, Undo2 } from '@lucide/vue'
+import { Swords, Undo2 } from '@lucide/vue'
 import { onKeyStroke } from '@vueuse/core'
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { Chess } from 'chess.js'
@@ -18,7 +18,17 @@ const analyst = useStockfish() // always full strength: finds the best moves and
 const game = new Chess()
 const board = ref(null)
 const feedback = ref(null) // how your last move was: { san, kind, loss, bestSan, bestUci }
-const tally = ref({ best: 0, inaccuracy: 0, mistake: 0, blunder: 0 })
+// how each of your moves was judged, by its place in the game: { 4: 'best', 6: 'blunder' }
+const marks = ref({})
+const KINDS = ['best', 'inaccuracy', 'mistake', 'blunder']
+const tally = computed(() => {
+  const t = { best: 0, inaccuracy: 0, mistake: 0, blunder: 0 }
+  for (const k of Object.values(marks.value)) if (k in t) t[k]++
+  return t
+})
+const judged = computed(() => KINDS.some((k) => tally.value[k]))
+// the marks written next to a move, as in chess books
+const GLYPH = { best: '★', inaccuracy: '?!', mistake: '?', blunder: '??' }
 let pre = null // { fen, promise }: the analysis of the position you're thinking about
 const version = ref(0) // bumps after every move: chess.js isn't reactive
 const me = ref('white')
@@ -118,7 +128,7 @@ const boardPlay = computed(() => {
   // nothing can be moved while looking back
   return { color: undefined, turnColor: 'white', dests: new Map(), lastMove: m ? [m.from, m.to] : undefined, check: false }
 })
-const metaText = computed(() => (reviewing.value ? 'Looking back · → to return' : `You play ${me.value} · move ${moveCount.value}`))
+const metaText = computed(() => `You play ${me.value} · move ${moveCount.value}`)
 
 function goTo(i) {
   viewPly.value = i >= lastPly.value ? null : Math.max(-1, i)
@@ -193,11 +203,14 @@ async function assess(preFen, move) {
     }
   }
   feedback.value = { san: move.san, kind, loss: Math.round(loss), bestSan, bestUci: isBest ? null : before.best, ply }
-  if (kind !== 'good') tally.value[kind]++
+  if (kind !== 'good') {
+    marks.value = { ...marks.value, [ply]: kind }
+    save()
+  }
 }
 
 function save() {
-  prefs.value.playGame = { pgn: game.pgn(), me: me.value }
+  prefs.value.playGame = { pgn: game.pgn(), me: me.value, marks: marks.value }
 }
 
 function record() {
@@ -264,6 +277,8 @@ function undo() {
   // back to a position where it's your move
   game.undo()
   if (game.turn() !== meColor.value) game.undo()
+  const len = game.history().length
+  marks.value = Object.fromEntries(Object.entries(marks.value).filter(([ply]) => +ply < len))
   feedback.value = null
   tick()
   save()
@@ -285,7 +300,7 @@ function newGame() {
   resigned.value = false
   thinking.value = false
   feedback.value = null
-  tally.value = { best: 0, inaccuracy: 0, mistake: 0, blunder: 0 }
+  marks.value = {}
   me.value = pickSide()
   tick()
   save()
@@ -293,7 +308,22 @@ function newGame() {
   engineMove()
 }
 
+// resigning takes two taps: the first asks, the second does it. it backs out by itself after a few seconds
+const confirmingResign = ref(false)
+let confirmTimer
+function askResign() {
+  if (over.value) return
+  if (!confirmingResign.value) {
+    confirmingResign.value = true
+    confirmTimer = setTimeout(() => (confirmingResign.value = false), 3000)
+    return
+  }
+  resign()
+}
+
 function resign() {
+  clearTimeout(confirmTimer)
+  confirmingResign.value = false
   if (over.value) return
   resigned.value = true
   tick()
@@ -306,6 +336,7 @@ onMounted(async () => {
     try {
       game.loadPgn(saved.pgn)
       me.value = saved.me
+      marks.value = saved.marks ?? {}
     } catch {
       game.reset()
     }
@@ -324,6 +355,7 @@ onMounted(async () => {
   engineMove()
 })
 onBeforeUnmount(() => {
+  clearTimeout(confirmTimer)
   engine.stop()
   analyst.stop()
 })
@@ -350,30 +382,52 @@ onBeforeUnmount(() => {
     </div>
 
     <template #fill>
-      <p v-if="tally.best || tally.inaccuracy || tally.mistake || tally.blunder" class="tally">
-        This game: {{ tally.best }} best · {{ tally.inaccuracy }} inaccuracies · {{ tally.mistake }} mistakes · {{ tally.blunder }} blunders
-      </p>
-      <div ref="movesEl" class="moves" aria-label="Moves">
-        <p v-if="!rows.length" class="empty">No moves yet</p>
-        <div v-for="r in rows" :key="r.n" class="mv-row">
-          <span class="num">{{ r.n }}</span>
-          <button class="mv" :class="{ cur: displayPly === (r.n - 1) * 2 }" @click="goTo((r.n - 1) * 2)">{{ r.w }}</button>
-          <button v-if="r.b" class="mv" :class="{ cur: displayPly === (r.n - 1) * 2 + 1 }" @click="goTo((r.n - 1) * 2 + 1)">{{ r.b }}</button>
-          <span v-else />
+      <section class="mlist" aria-label="Moves">
+        <header class="mhead">
+          <span>Moves</span>
+          <span v-if="judged" class="counts">
+            <span v-for="k in KINDS" :key="k" class="count" :class="k" :title="LABEL[k]"><i>{{ GLYPH[k] }}</i>{{ tally[k] }}</span>
+          </span>
+        </header>
+        <div ref="movesEl" class="moves">
+          <p v-if="!rows.length" class="empty">Your moves will show here</p>
+          <div v-for="r in rows" :key="r.n" class="mv-row">
+            <span class="num">{{ r.n }}</span>
+            <button v-for="(san, c) in [r.w, r.b]" :key="c" class="mv" :class="{ cur: displayPly === (r.n - 1) * 2 + c, none: !san }" :disabled="!san" @click="goTo((r.n - 1) * 2 + c)">
+              <span class="s">{{ san }}</span><i v-if="san && marks[(r.n - 1) * 2 + c]" class="nag" :class="marks[(r.n - 1) * 2 + c]" aria-hidden="true">{{ GLYPH[marks[(r.n - 1) * 2 + c]] }}</i>
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
     </template>
 
     <template #actions>
-      <button v-if="!over" class="btn" :disabled="!canUndo" title="Take back your last move" @click="undo"><Undo2 :size="16" /> Undo</button>
+      <button v-if="!over" class="btn icon" :disabled="!canUndo" title="Undo" aria-label="Undo" @click="undo"><Undo2 :size="18" /></button>
       <!-- one button: Resign while a game is going, New game before it starts and once it's over -->
-      <button v-if="started && !over" class="btn primary" :disabled="loading || failed" @click="resign"><Flag :size="16" /> Resign</button>
-      <button v-else class="btn primary" @click="newGame"><Swords :size="16" /> New game</button>
+      <button
+        v-if="started && !over"
+        class="btn primary"
+        :class="{ danger: confirmingResign }"
+        :disabled="loading || failed"
+        :title="confirmingResign ? 'Tap again to resign' : 'Resign'"
+        :aria-label="confirmingResign ? 'Confirm resign' : 'Resign'"
+        @click="askResign"
+        @blur="confirmingResign = false"
+      >
+        {{ confirmingResign ? 'Resign?' : 'Resign' }}
+      </button>
+      <button v-else class="btn primary" title="New game" aria-label="New game" @click="newGame"><Swords :size="18" /></button>
     </template>
   </PracticeLayout>
 </template>
 
 <style scoped>
+.btn.danger,
+.btn.danger:hover:not(:disabled) {
+  background: var(--bad);
+  color: #fff;
+}
+
 .status {
   display: flex;
   align-items: center;
@@ -458,62 +512,131 @@ onBeforeUnmount(() => {
   background: #e5594f;
   color: #3a0a07;
 }
-/* the move list, as on Lichess: number, White's move, Black's move */
-.moves {
+/* the move list, as on Lichess: a slim header with the tally, then number, White, Black */
+.mlist {
   flex: 1 1 0;
   min-height: 0;
   margin-top: 12px;
-  padding: 6px;
-  overflow-y: auto;
-  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
   background: var(--surface-1);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.mhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 2.3rem;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.counts {
+  display: flex;
+  gap: 10px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+.count i {
+  font-style: normal;
+  font-weight: 800;
+}
+.moves {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
   font-variant-numeric: tabular-nums;
   scrollbar-width: thin;
 }
 .empty {
   margin: 0;
-  padding: 18px 12px;
+  padding: 22px 12px;
   color: var(--text-dim);
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   text-align: center;
 }
 .mv-row {
   display: grid;
-  grid-template-columns: 2.4rem 1fr 1fr;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 4px;
-  border-radius: 10px;
+  grid-template-columns: 2.6rem 1fr 1fr;
+  height: 1.95rem;
+  border-bottom: 1px solid var(--line);
 }
-.mv-row:nth-child(odd) {
-  background: rgb(255 255 255 / 0.035);
+.mv-row:last-child {
+  border-bottom: none;
 }
 .num {
+  display: grid;
+  place-items: center;
+  border-right: 1px solid var(--line);
+  background: var(--surface-2);
   color: var(--text-dim);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  text-align: center;
 }
 .mv {
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
   text-align: left;
-  cursor: pointer;
-  transition: background 0.12s;
+  transition: background 0.1s;
 }
-.mv:hover:not(.cur) {
-  background: var(--surface-3);
+.mv + .mv {
+  border-left: 1px solid var(--line);
+}
+/* the selected move has no divider: the highlight alone marks it */
+.mv.cur,
+.mv.cur + .mv {
+  border-left-color: transparent;
+}
+.mv.none {
+  cursor: default;
+}
+.mv:hover:not(.cur):not(.none) {
+  background: var(--surface-2);
 }
 .mv.cur {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface-4);
 }
-.tally {
-  margin: 0 4px;
-  font-size: 0.78rem;
-  color: var(--text-dim);
+.nag {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 0.8rem;
 }
-
+.best {
+  --c: #4bbf73;
+}
+.inaccuracy {
+  --c: #e6c34c;
+}
+.mistake {
+  --c: #e8924a;
+}
+.blunder {
+  --c: #e5594f;
+}
+.nag,
+.count i {
+  color: var(--c);
+}
+.nag.best {
+  font-size: 0.7rem;
+}
 </style>

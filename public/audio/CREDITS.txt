@@ -1,0 +1,11 @@
+Music in the Memory trainer. All of it is free to use; the sources are listed so you can check.
+
+gymnopedie-1.ogg      Erik Satie, Gymnopedie No. 1 (performed by Robin Alciatore).
+                      Wikimedia Commons, marked public domain.
+                      https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg
+gnossienne-1.ogg      Erik Satie, Gnossienne No. 1.
+                      Wikimedia Commons, marked public domain.
+                      https://commons.wikimedia.org/wiki/File:Satie_-_Gnossienne_1.ogg
+goldberg-aria.ogg     J. S. Bach, Goldberg Variations, Aria (played by Kimiko Ishizaka).
+                      The Open Goldberg Variations, CC0 1.0 (public domain dedication).
+                      https://archive.org/details/The_Open_Goldberg_Variations-11823

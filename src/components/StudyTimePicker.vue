@@ -131,15 +131,26 @@ function choose(s) {
   opacity: 0;
   transform: translateY(-4px);
 }
-/* sits in the bottom sheet on phones, so open upward */
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .menu {
-    top: auto;
-    bottom: calc(100% + 6px);
-  }
+/* the pickers sit at the bottom of the screen, so open upward */
+.menu {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 .pre {
   color: var(--text-dim);
   font-weight: 500;
+}
+
+/* in the phone sheet the menu spans the whole row, so it never runs off the screen */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .picker {
+    position: static;
+  }
+  .menu {
+    left: 0;
+    right: 0;
+    width: auto;
+    bottom: calc(100% + 10px);
+  }
 }
 </style>

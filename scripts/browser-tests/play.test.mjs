@@ -15,13 +15,13 @@ const wait = page.sleep
 
 const savedPgn = async () => ((await page.prefs()).playGame?.pgn ?? '').split('\n').pop()
 // the move list as plain text: "1 e4 e5 2 Nf3 Nc6"
-const moveList = () => page.ev(`document.querySelector('.moves').innerText.replace(/\\s+/g, ' ').trim()`)
+const moveList = () => page.ev(`[...document.querySelectorAll('.moves .num, .moves .s')].map(e => e.innerText.trim()).filter(Boolean).join(' ')`)
 const ready = () => page.waitUntil(`document.querySelector('.status')?.innerText.includes('Your move')`)
-const buttons = () => page.ev(`[...document.querySelectorAll('.actions .btn')].map(b => b.innerText.trim()).join(' | ')`)
+const buttons = () => page.ev(`[...document.querySelectorAll('.actions .btn:not(.menu-btn)')].map(b => b.getAttribute('aria-label')).join(' | ')`)
 
 try {
   // ---------- a game as White, premove ----------
-  await page.freshStart(app.url, { mode: 'play', playColor: 'white', playElo: 1350, playGame: null })
+  await page.freshStart(app.url + '/chess', { mode: 'play', playColor: 'white', playElo: 1350, playGame: null })
   await ready()
   check('the buttons before a game', (await buttons()) === 'Undo | New game', await buttons())
 
@@ -39,35 +39,37 @@ try {
   const live = await page.text('.mv.cur')
   await page.key('ArrowLeft')
   check('← steps back one move', (await page.text('.mv.cur')) !== live)
-  check('the status says you are looking back', /Looking back/.test(await page.text('.meta')))
   const before = await moveList()
   await page.move('a2', 'a4') // not allowed while looking back
   await wait(300)
   check('no move can be made while looking back', (await moveList()) === before)
   await page.key('ArrowUp')
   check('↑ goes to the start', (await page.text('.mv.cur')) === null)
-  await page.ev(`[...document.querySelectorAll('.mv')].find(b => b.innerText === 'e4').click()`)
+  await page.ev(`[...document.querySelectorAll('.mv')].find(b => b.querySelector('.s')?.innerText === 'e4').click()`)
   await wait(300)
-  check('clicking a move shows it', (await page.text('.mv.cur')) === 'e4')
+  check('clicking a move shows it', (await page.text('.mv.cur .s')) === 'e4')
   await page.key('ArrowDown')
-  check('↓ returns to the live game', !/Looking back/.test(await page.text('.meta')))
+  check('↓ returns to the live game', (await page.text('.mv.cur')) === live)
 
   // ---------- undo ----------
   await wait(2500) // let Stockfish finish its reply
   const movesBefore = (await moveList()).split(' ').length
-  await page.clickText('.actions .btn', 'Undo')
+  await page.ev(`document.querySelector('.actions [aria-label=\"Undo\"]').click()`)
   await wait(500)
   check('Undo takes moves back', (await moveList()).split(' ').length < movesBefore, await moveList())
 
   // ---------- resign ----------
-  await page.clickText('.actions .btn', 'Resign')
+  await page.ev(`document.querySelector('.actions [aria-label=\"Resign\"]').click()`)
+  await wait(200)
+  check('the first tap only asks', !/You resigned/.test(await page.text('.status')) && /Resign\?/.test(await page.text('.actions .btn.danger')), await page.text('.actions .btn.danger'))
+  await page.ev(`document.querySelector('.actions [aria-label=\"Confirm resign\"]').click()`)
   await wait(400)
   check('resigning ends the game', /You resigned/.test(await page.text('.status')), await page.text('.status'))
   check('the button is New game again', /New game/.test(await buttons()), await buttons())
 
   // ---------- the move judging: 1.f3 e5 2.g4?? is a blunder whatever Stockfish plays next ----------
   await page.setPrefs({ playGame: { pgn: '1. f3 e5', me: 'white' } })
-  await page.goto(app.url + '?v=' + Date.now())
+  await page.goto(app.url + '/chess?v=' + Date.now())
   await ready()
   await page.move('g2', 'g4')
   await wait(3500)
@@ -87,7 +89,7 @@ try {
 
   // ---------- fast moves: a judgement only counts for its own move ----------
   await page.setPrefs({ playGame: { pgn: '1. e4 e5', me: 'white' } })
-  await page.goto(app.url + '?v=' + Date.now())
+  await page.goto(app.url + '/chess?v=' + Date.now())
   await ready()
   await page.move('d1', 'h5')
   await wait(150)
@@ -98,9 +100,9 @@ try {
 
   // ---------- New game while Stockfish is thinking ----------
   await page.setPrefs({ playColor: 'black', playGame: null })
-  await page.goto(app.url + '?v=' + Date.now())
-  await wait(1800) // Stockfish is working on its first move
-  await page.clickText('.actions .btn', 'New game')
+  await page.goto(app.url + '/chess?v=' + Date.now())
+  await page.waitUntil(`!!document.querySelector('.actions [aria-label="New game"]')`) // before Stockfish has moved
+  await page.ev(`document.querySelector('.actions [aria-label=\"New game\"]').click()`)
   await wait(4000)
   const status = await page.text('.status')
   check('a new game right then still plays on', !/couldn.t start/.test(status) && (await moveList()).length > 0, `${status} / ${await moveList()}`)

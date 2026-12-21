@@ -4,48 +4,51 @@ import { computed } from 'vue'
 const props = defineProps({ result: { type: Object, required: true } })
 const view = defineModel('view', { type: String, default: 'mine' })
 
+// two kinds: right, and wrong (a wrong piece, a piece on an empty square, or a piece you forgot)
 const CATEGORIES = [
   { key: 'correct', label: 'Correct' },
   { key: 'incorrect', label: 'Wrong' },
-  { key: 'missing', label: 'Missing' },
-  { key: 'extra', label: 'Extra' },
 ]
+const counts = computed(() => ({
+  correct: props.result.counts.correct,
+  incorrect: props.result.counts.incorrect + props.result.counts.extra + props.result.counts.missing,
+}))
 
-const total = computed(() => CATEGORIES.reduce((n, c) => n + props.result.counts[c.key], 0))
-const segments = computed(() =>
-  CATEGORIES.filter((c) => props.result.counts[c.key] > 0).map((c) => ({
-    key: c.key,
-    width: (props.result.counts[c.key] / total.value) * 100,
-  })),
-)
+const total = computed(() => CATEGORIES.reduce((n, c) => n + counts.value[c.key], 0))
+// the ring: green for the share you got right, red for the rest
+const ring = computed(() => {
+  if (!total.value) return 'var(--surface-3)'
+  const deg = (counts.value.correct / total.value) * 360
+  return `conic-gradient(var(--good) 0deg ${deg}deg, var(--bad) ${deg}deg 360deg)`
+})
 const verdict = computed(() => {
   const a = props.result.accuracy
-  return a >= 100 ? 'Flawless' : a >= 80 ? 'Strong' : a >= 50 ? 'Getting there' : 'Keep practicing'
+  if (a >= 100) return 'Perfect recall'
+  if (a >= 90) return 'Near perfect'
+  if (a >= 75) return 'Sharp eye'
+  if (a >= 50) return 'Half the board'
+  if (a >= 25) return 'Fuzzy picture'
+  return 'Look again'
 })
 </script>
 
 <template>
   <div class="summary">
     <div class="card">
-      <div class="head">
-        <div class="headline">
-          <span class="eyebrow">ACCURACY</span>
-          <span class="pct">{{ result.accuracy }}<small>%</small></span>
-        </div>
-        <div class="meta">
-          <span class="verdict">{{ verdict }}</span>
-          <span class="sub">{{ result.counts.correct }} / {{ total }} correct</span>
+      <div class="ring" :style="{ background: ring }" role="img" :aria-label="`${result.accuracy}% accuracy`">
+        <div class="ring-inner">
+          <strong>{{ result.accuracy }}<small>%</small></strong>
+          <span>ACCURACY</span>
         </div>
       </div>
-
-      <div class="bar" role="img" :aria-label="`${result.accuracy}% accuracy`">
-        <div v-for="s in segments" :key="s.key" class="seg" :class="s.key" :style="{ width: s.width + '%' }" />
-      </div>
-
-      <div class="counts">
-        <div v-for="c in CATEGORIES" :key="c.key" class="count" :class="c.key">
-          <span class="l"><i />{{ c.label }}</span>
-          <span class="n">{{ result.counts[c.key] }}</span>
+      <div class="info">
+        <h3>{{ verdict }}</h3>
+        <p>{{ counts.correct }} out of {{ total }} correct.</p>
+        <div class="legend">
+          <div v-for="c in CATEGORIES" :key="c.key" class="count" :class="c.key">
+            <span class="l"><i />{{ c.label }}</span>
+            <span class="n">{{ counts[c.key] }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -68,99 +71,88 @@ const verdict = computed(() => {
   flex-direction: column;
   gap: 12px;
 }
-/* light editorial score card */
+/* score card: a ring for the accuracy, the counts beside it */
 .card {
-  --ink: #0f1720;
-  --ink-dim: #55606e;
-  --track: #dde2e8;
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  gap: 18px;
   padding: 16px 18px;
-  border-radius: 14px;
-  background: #f2f4f6;
-  color: var(--ink);
+  border-radius: 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
 }
-.head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.headline {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.eyebrow {
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  color: var(--ink-dim);
-}
-.pct {
-  display: flex;
-  align-items: flex-start;
-  gap: 3px;
-  font-size: 3.6rem;
-  font-weight: 700;
-  line-height: 0.85;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-.pct small {
-  margin-top: 1px;
-  font-size: 1.5rem;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0;
-  color: var(--ink-dim);
-}
-.meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-}
-.verdict {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: #f2f4f6;
-  font-size: 0.7rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.sub {
-  font-size: 0.7rem;
-  color: var(--ink-dim);
-  font-variant-numeric: tabular-nums;
-}
-.bar {
-  display: flex;
-  gap: 2px;
-  height: 10px;
-  border-radius: 5px;
-  overflow: hidden;
-  background: var(--track);
-}
-.seg.correct { background: #15803d; }
-.seg.incorrect { background: #b91c1c; }
-.seg.missing { background: #1d4ed8; }
-.seg.extra { background: #a21caf; }
-
-.counts {
+.ring {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  place-items: center;
+  flex: none;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
 }
+.ring-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--surface-1);
+}
+.ring-inner strong {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1px;
+  font-size: 1.7rem;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ring-inner small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-dim);
+}
+.ring-inner span {
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--text-dim);
+}
+.info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.info h3 {
+  margin: 0 0 2px;
+  font-size: 1.15rem;
+}
+.info p {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 11rem;
+}
+/* dot, name and number on one line */
 .count {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
 }
 .n {
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -168,20 +160,18 @@ const verdict = computed(() => {
 .l {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.7rem;
+  gap: 6px;
+  font-size: 0.8rem;
   font-weight: 500;
-  color: var(--ink-dim);
+  color: var(--text-dim);
 }
 .l i {
-  width: 6px;
-  height: 6px;
-  border-radius: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
-.correct i { background: #15803d; }
-.incorrect i { background: #b91c1c; }
-.missing i { background: #1d4ed8; }
-.extra i { background: #a21caf; }
+.correct i { background: var(--good); }
+.incorrect i { background: var(--bad); }
 
 .toggle {
   display: grid;
@@ -213,14 +203,19 @@ const verdict = computed(() => {
     gap: 8px;
   }
   .card {
-    gap: 12px;
+    gap: 14px;
     padding: 12px 14px;
   }
-  .pct {
-    font-size: 2.6rem;
+  .ring {
+    width: 96px;
+    height: 96px;
   }
-  .pct small {
-    font-size: 1.1rem;
+  .ring-inner {
+    width: 78px;
+    height: 78px;
+  }
+  .ring-inner strong {
+    font-size: 1.4rem;
   }
 }
 </style>

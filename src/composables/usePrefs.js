@@ -14,6 +14,9 @@ export const prefs = useLocalStorage(
     playElo: 'max',
     playGame: null,
     playStats: {},
+    introSeen: false,
+    coordsHintSeen: false,
+    musicOn: false,
   },
   { mergeDefaults: true },
 )

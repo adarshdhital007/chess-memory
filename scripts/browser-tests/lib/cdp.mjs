@@ -60,7 +60,7 @@ export async function connect(debugPort = 9790) {
     async freshStart(url, prefs = {}) {
       await api.goto(url)
       await ev(`(async()=>{ for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); return 1 })()`)
-      await api.setPrefs(prefs)
+      await api.setPrefs({ introSeen: true, ...prefs }) // the first-visit tour would sit on top of the page, so tests skip it
       await api.goto(url + '?v=' + Date.now())
       await sleep(4000) // the engines load
     },

@@ -9,12 +9,12 @@ npm run build        # production build in dist/, includes the service worker
 npm run assets       # regenerate icons and splash screens in public/
 npm test             # unit tests (comparison, generation, FEN)
 npm run check:games  # validate the built-in game lines
-npm run test:browser # drives the Play tab in a real browser (see scripts/browser-tests/README.md)
+npm run test:browser # drives Play (only at /chess) in a real browser (see scripts/browser-tests/README.md)
 ```
 
 ## How it works
 
-- **Memory**: levels 1 to 6 (more pieces each level; 4 to 6 use positions from real games), **Daily** (same position all day), **Custom** (set up a board or paste a FEN). All modes are always open.
+- **Memory**: levels 1 to 6 (more pieces each level; 4 to 6 use positions from real games), **Custom** (set up a board or paste a FEN). All modes are always open.
 - **Rebuild**: tap a palette piece, then tap squares to place it (tap again to remove), or drag pieces onto the board. Right-click removes a piece. **Redo** restarts the same position, **Clear** empties the board.
 - **Result**: green = correct, red = wrong piece, blue = missing, striped = extra. Accuracy = correct / (pieces in the original + extra pieces).
 - **Coordinates**: find the named square in 30 seconds as white, black or random. Best scores are kept per side.
@@ -38,7 +38,7 @@ The service worker (`scripts/generate-sw.mjs`) precaches every built file and is
 
 ## Stack
 
-Vue 3 + Vite, [Chessground](https://github.com/lichess-org/chessground) (Lichess board and cburnett pieces, GPL-3.0), chess.js (replays the built-in game lines), @vueuse/core, Lucide icons. The board image is Lichess's "grey" theme.
+Vue 3 + Vite, [Chessground](https://github.com/lichess-org/chessground) (Lichess board and cburnett pieces, GPL-3.0), chess.js (replays the built-in game lines), @vueuse/core, Lucide icons. The board is Lichess's default brown theme.
 
 ## Layout
 
@@ -54,7 +54,7 @@ src/
     PiecePalette.vue      pieces plus Redo and Clear
     ResultSummary.vue, DiffList.vue
     AppHeader.vue, StudyTimePicker.vue, SideToggle.vue, CustomSetup.vue
-  lib/                    compare, positions, daily, fen, rng, date, squares
+  lib/                    compare, positions, fen, rng, squares
   data/                   levels, opening and game move lists
 scripts/                  generate-sw, generate-pwa-assets, check-games
 ```

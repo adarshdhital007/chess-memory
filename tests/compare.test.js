@@ -4,7 +4,6 @@ import { comparePositions } from '../src/lib/compare.js'
 import { generatePosition } from '../src/lib/positions.js'
 import { countPieces, validateBoardFen } from '../src/lib/fen.js'
 import { LEVELS } from '../src/data/levels.js'
-import { getDailyChallenge } from '../src/lib/daily.js'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'
 
@@ -36,11 +35,6 @@ test('generated positions respect level piece ranges and are deterministic', () 
       assert.equal(generatePosition(level, seed).fen, fen)
     }
   }
-})
-
-test('daily challenge is stable for a date', () => {
-  assert.equal(getDailyChallenge('2026-12-20').fen, getDailyChallenge('2026-12-20').fen)
-  assert.notEqual(getDailyChallenge('2026-12-20').fen, getDailyChallenge('2026-12-21').fen)
 })
 
 test('FEN validation', () => {
