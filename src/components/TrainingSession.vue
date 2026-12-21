@@ -143,8 +143,6 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
-    <p v-if="playing" class="music-credit">Music: Ravel, Ondine · Bernd Krüger / piano-midi.de · CC BY-SA 2.0 DE</p>
-
     <div v-if="phase === 'study'" class="timer" :class="{ urgent: countdown.secondsLeft.value <= 3 }">
       <span class="label">Memorize</span>
       <div class="timer-row">
@@ -289,16 +287,6 @@ onBeforeUnmount(() => {
   color: var(--bad);
 }
 
-.music-credit {
-  position: fixed;
-  left: 12px;
-  bottom: 4px;
-  margin: 0;
-  z-index: 5;
-  font-size: 0.66rem;
-  color: var(--text-dim);
-  pointer-events: none;
-}
 .music.on {
   background: var(--surface-4);
   color: var(--text);
