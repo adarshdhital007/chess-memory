@@ -119,9 +119,9 @@ newRound()
 
     <template #result-actions>
       <button v-if="mode === 'custom'" class="btn" @click="editing = true">Edit</button>
-      <button v-if="level" class="btn" @click="again()"><RotateCcw /> Retry</button>
+      <button v-if="level" class="btn" @click="again(true)"><RotateCcw /> Retry</button>
       <button v-if="level" class="btn primary" @click="newRound">Next position</button>
-      <button v-else class="btn primary" @click="again()"><RotateCcw /> Try again</button>
+      <button v-else class="btn primary" @click="again(true)"><RotateCcw /> Try again</button>
     </template>
   </TrainingSession>
 </template>
