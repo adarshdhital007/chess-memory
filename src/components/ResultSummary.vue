@@ -1,5 +1,7 @@
 <script setup>
-defineProps({ result: { type: Object, required: true } })
+import { computed } from 'vue'
+
+const props = defineProps({ result: { type: Object, required: true } })
 const view = defineModel('view', { type: String, default: 'mine' })
 
 const CATEGORIES = [
@@ -8,18 +10,42 @@ const CATEGORIES = [
   { key: 'missing', label: 'Missing' },
   { key: 'extra', label: 'Extra' },
 ]
+
+const total = computed(() => CATEGORIES.reduce((n, c) => n + props.result.counts[c.key], 0))
+const segments = computed(() =>
+  CATEGORIES.filter((c) => props.result.counts[c.key] > 0).map((c) => ({
+    key: c.key,
+    width: (props.result.counts[c.key] / total.value) * 100,
+  })),
+)
+const verdict = computed(() => {
+  const a = props.result.accuracy
+  return a >= 100 ? 'Flawless' : a >= 80 ? 'Strong' : a >= 50 ? 'Getting there' : 'Keep practicing'
+})
 </script>
 
 <template>
   <div class="summary">
-    <div class="score">
-      <div class="ring" :class="{ perfect: result.perfect }" :style="{ '--p': result.accuracy }">
-        <span class="pct">{{ result.accuracy }}<small>%</small></span>
+    <div class="card">
+      <div class="head">
+        <div class="headline">
+          <span class="eyebrow">ACCURACY</span>
+          <span class="pct">{{ result.accuracy }}<small>%</small></span>
+        </div>
+        <div class="meta">
+          <span class="verdict">{{ verdict }}</span>
+          <span class="sub">{{ result.counts.correct }} / {{ total }} correct</span>
+        </div>
       </div>
+
+      <div class="bar" role="img" :aria-label="`${result.accuracy}% accuracy`">
+        <div v-for="s in segments" :key="s.key" class="seg" :class="s.key" :style="{ width: s.width + '%' }" />
+      </div>
+
       <div class="counts">
         <div v-for="c in CATEGORIES" :key="c.key" class="count" :class="c.key">
-          <span class="n">{{ result.counts[c.key] }}</span>
           <span class="l"><i />{{ c.label }}</span>
+          <span class="n">{{ result.counts[c.key] }}</span>
         </div>
       </div>
     </div>
@@ -42,70 +68,120 @@ const CATEGORIES = [
   flex-direction: column;
   gap: 12px;
 }
-.score {
+/* light editorial score card */
+.card {
+  --ink: #0f1720;
+  --ink-dim: #55606e;
+  --track: #dde2e8;
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #f2f4f6;
+  color: var(--ink);
 }
-.ring {
-  --p: 0;
-  flex: none;
-  width: 78px;
-  height: 78px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(closest-side, var(--bg) 80%, transparent 81% 100%),
-    conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-3) 0);
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
-.ring.perfect {
-  background:
-    radial-gradient(closest-side, var(--bg) 80%, transparent 81% 100%),
-    conic-gradient(var(--good) 100%, var(--surface-3) 0);
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.eyebrow {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--ink-dim);
 }
 .pct {
-  font-size: 1.35rem;
-  font-weight: 750;
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  font-size: 3.6rem;
+  font-weight: 700;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
 .pct small {
-  font-size: 0.7rem;
-  color: var(--text-dim);
+  margin-top: 1px;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--ink-dim);
 }
+.meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.verdict {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f2f4f6;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sub {
+  font-size: 0.7rem;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--track);
+}
+.seg.correct { background: #15803d; }
+.seg.incorrect { background: #b91c1c; }
+.seg.missing { background: #1d4ed8; }
+.seg.extra { background: #a21caf; }
+
 .counts {
-  flex: 1;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 4px 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
 }
 .count {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
+  flex-direction: column;
+  gap: 3px;
 }
 .n {
-  font-size: 1.15rem;
-  font-weight: 750;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  min-width: 1.4ch;
 }
 .l {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.78rem;
-  color: var(--text-dim);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--ink-dim);
 }
 .l i {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 2px;
 }
-.correct i { background: var(--good); }
-.incorrect i { background: var(--bad); }
-.missing i { background: var(--missing); }
-.extra i { background: var(--extra); }
+.correct i { background: #15803d; }
+.incorrect i { background: #b91c1c; }
+.missing i { background: #1d4ed8; }
+.extra i { background: #a21caf; }
 
 .toggle {
   display: grid;
@@ -136,25 +212,15 @@ const CATEGORIES = [
     flex: none;
     gap: 8px;
   }
-  .ring {
-    width: 54px;
-    height: 54px;
+  .card {
+    gap: 12px;
+    padding: 12px 14px;
   }
   .pct {
-    font-size: 1rem;
+    font-size: 2.6rem;
   }
-  .counts {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
+  .pct small {
+    font-size: 1.1rem;
   }
-  .count {
-    flex-direction: column;
-    align-items: center;
-    gap: 0;
-  }
-  .l {
-    font-size: 0.66rem;
-  }
-
 }
 </style>
