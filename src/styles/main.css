@@ -125,11 +125,11 @@ kbd {
   }
 }
 
-/* the Lichess brown board in its exact colours, flat squares. a8 is light */
+/* lichess grey board image (lila, agplv3+), a8 is light */
 cg-board {
-  background-color: #f0d9b5;
-  background-image: repeating-conic-gradient(#b58863 0 25%, #f0d9b5 0 50%);
-  background-size: 25% 25%;
+  background-color: #9a9a9a;
+  background-image: url('../assets/board/grey.jpg');
+  background-size: cover;
 }
 .cg-wrap coords {
   font-family: var(--font-body);
@@ -155,8 +155,8 @@ cg-board {
 }
 /* a1 is dark, so rank 1 and file a get the light ink */
 .cg-wrap coords {
-  --ink-on-dark: #f0d9b5;
-  --ink-on-light: #b58863;
+  --ink-on-dark: #d6d6d6;
+  --ink-on-light: #6a6a6a;
 }
 .cg-wrap coords.ranks coord:nth-child(odd),
 .cg-wrap coords.files coord:nth-child(odd) {

@@ -38,7 +38,7 @@ The service worker (`scripts/generate-sw.mjs`) precaches every built file and is
 
 ## Stack
 
-Vue 3 + Vite, [Chessground](https://github.com/lichess-org/chessground) (Lichess board and cburnett pieces, GPL-3.0), chess.js (replays the built-in game lines), @vueuse/core, Lucide icons. The board is Lichess's default brown theme.
+Vue 3 + Vite, [Chessground](https://github.com/lichess-org/chessground) (Lichess board and cburnett pieces, GPL-3.0), chess.js (replays the built-in game lines), @vueuse/core, Lucide icons. The board image is Lichess's "grey" theme.
 
 ## Layout
 

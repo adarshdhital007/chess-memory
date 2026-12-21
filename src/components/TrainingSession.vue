@@ -1,6 +1,6 @@
 <script setup>
 import { Play, X, Check, Eye, Music } from '@lucide/vue'
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import PracticeLayout from './PracticeLayout.vue'
 import ChessBoard from './ChessBoard.vue'
 import BoardEditor from './BoardEditor.vue'
@@ -11,7 +11,7 @@ import { useWindowSize } from '@vueuse/core'
 import { useCountdown } from '../composables/useCountdown.js'
 import { comparePositions, STATUS } from '../lib/compare.js'
 import { EMPTY_FEN, countPieces } from '../lib/fen.js'
-import { playing, trackTitle, toggleMusic, musicSupported } from '../composables/useMusic.js'
+import { playing, trackTitle, toggleMusic, musicSupported, setInRound } from '../composables/useMusic.js'
 
 const props = defineProps({
   fen: { type: String, required: true },
@@ -123,8 +123,10 @@ onMounted(() => {
   if (props.autostart) countdown.start(props.studySeconds)
   window.addEventListener('keydown', onKey)
 })
+watch(phase, (p) => setInRound(p === 'study' || p === 'recall'), { immediate: true })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
+  setInRound(false)
 })
 
 </script>
@@ -140,6 +142,8 @@ onBeforeUnmount(() => {
         <ChessBoard :fen="fen" />
       </div>
     </template>
+
+    <p v-if="playing" class="music-credit">Music: Ravel, Ondine · Bernd Krüger / piano-midi.de · CC BY-SA 2.0 DE</p>
 
     <div v-if="phase === 'study'" class="timer" :class="{ urgent: countdown.secondsLeft.value <= 3 }">
       <span class="label">Memorize</span>
@@ -285,6 +289,16 @@ onBeforeUnmount(() => {
   color: var(--bad);
 }
 
+.music-credit {
+  position: fixed;
+  left: 12px;
+  bottom: 4px;
+  margin: 0;
+  z-index: 5;
+  font-size: 0.66rem;
+  color: var(--text-dim);
+  pointer-events: none;
+}
 .music.on {
   background: var(--surface-4);
   color: var(--text);
