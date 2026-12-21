@@ -128,9 +128,10 @@ onBeforeUnmount(() => {
     </template>
 
     <div v-if="phase === 'study'" class="timer" :class="{ urgent: countdown.secondsLeft.value <= 3 }">
+      <span class="label">Memorize</span>
       <div class="timer-row">
-        <span class="label">Memorize</span>
         <span class="secs">{{ countdown.secondsLeft.value }}<small>s</small></span>
+        <span class="meta">{{ pieceCount }} pieces</span>
       </div>
       <div class="track"><div class="fill" :style="{ transform: `scaleX(${countdown.progress.value})` }" /></div>
     </div>
@@ -227,27 +228,42 @@ onBeforeUnmount(() => {
   display: flex;
 }
 
+.timer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
 .label {
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--accent);
-  font-weight: 800;
+  color: var(--text-dim);
+  font-weight: 700;
 }
 .timer-row {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 8px;
+  gap: 6px;
 }
 .secs {
-  font-size: 3rem;
+  font-size: 3.4rem;
   font-weight: 800;
-  line-height: 1;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 .secs small {
-  font-size: 1rem;
+  margin-left: 4px;
+  font-size: 1.1rem;
+  letter-spacing: 0;
+  color: var(--text-dim);
+}
+.meta {
+  margin-left: auto;
+  font-size: 0.75rem;
   color: var(--text-dim);
 }
 .track {
@@ -288,6 +304,12 @@ onBeforeUnmount(() => {
   .desktop-only {
     display: none;
   }
+  /* phones show the big count below the board, so only the bar remains */
+  .timer {
+    padding: 0;
+    background: none;
+  }
+  .label,
   .timer-row {
     display: none;
   }
