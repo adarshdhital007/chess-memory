@@ -9,12 +9,14 @@ import { randomSeed } from './lib/rng.js'
 import TrainingSession from './components/TrainingSession.vue'
 import CustomSetup from './components/CustomSetup.vue'
 import CoordinateTrainer from './components/CoordinateTrainer.vue'
+import PlayEngine from './components/PlayEngine.vue'
+import LevelPicker from './components/LevelPicker.vue'
 import SideToggle from './components/SideToggle.vue'
 import AppHeader from './components/AppHeader.vue'
 import StudyTimePicker from './components/StudyTimePicker.vue'
 
 const CUSTOM_DEFAULT_SECONDS = 30
-const VALID_MODES = ['1', '2', '3', '4', '5', '6', 'daily', 'custom', 'coords']
+const VALID_MODES = ['1', '2', '3', '4', '5', '6', 'daily', 'custom', 'coords', 'play']
 if (!VALID_MODES.includes(prefs.value.mode)) prefs.value.mode = '1'
 
 const round = ref(null)
@@ -42,6 +44,7 @@ const caption = computed(() => {
   if (level.value) return `${level.value.name} · ${level.value.pieces[0]} to ${level.value.pieces[1]} pieces`
   if (daily.value) return `Daily · ${daily.value.level.name}`
   if (mode.value === 'coords') return 'Play as'
+  if (mode.value === 'play') return 'Stockfish · random side'
   return editing.value ? 'Set up a position' : 'Custom position'
 })
 
@@ -50,6 +53,7 @@ provide(
   'menuLabel',
   computed(() => {
     if (mode.value === 'coords') return { kind: 'coords', text: prefs.value.coordsColor[0].toUpperCase() + prefs.value.coordsColor.slice(1) }
+    if (mode.value === 'play') return { kind: 'coords', text: `Stockfish · ${prefs.value.playElo === 'max' ? 'max' : prefs.value.playElo}` }
     const name = level.value ? `Level ${mode.value}` : daily.value ? 'Daily' : 'Custom'
     return { kind: 'memory', text: `${name} · ${fmtTime(studySeconds.value)}` }
   }),
@@ -60,7 +64,7 @@ function newRound() {
   phase.value = 'ready'
   if (level.value) round.value = generatePosition(level.value, randomSeed())
   else if (daily.value) round.value = daily.value
-  else if (mode.value === 'coords') round.value = null
+  else if (mode.value === 'coords' || mode.value === 'play') round.value = null
   else {
     round.value = null
     editing.value = true
@@ -94,6 +98,12 @@ newRound()
       <AppHeader v-model="mode" :caption="caption"><template #control><SideToggle v-model="prefs.coordsColor" /></template></AppHeader>
     </template>
   </CoordinateTrainer>
+
+  <PlayEngine v-else-if="mode === 'play'" :key="roundId">
+    <template #header>
+      <AppHeader v-model="mode" :caption="caption"><template #control><LevelPicker v-model="prefs.playElo" /></template></AppHeader>
+    </template>
+  </PlayEngine>
 
   <CustomSetup v-else-if="editing" :initial="prefs.customFen" @start="startCustom">
     <template #header>

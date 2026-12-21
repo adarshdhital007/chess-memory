@@ -7,6 +7,8 @@ const mode = defineModel({ type: String, required: true })
 defineProps({ caption: { type: String, default: '' } })
 
 const isCoords = computed(() => mode.value === 'coords')
+const isPlay = computed(() => mode.value === 'play')
+const isMemory = computed(() => !isCoords.value && !isPlay.value)
 
 const memoryModes = [
   ...LEVELS.map((l) => ({ id: String(l.id), label: String(l.id), title: `Level ${l.id} · ${l.name} (${l.pieces[0]} to ${l.pieces[1]} pieces)` })),
@@ -15,22 +17,20 @@ const memoryModes = [
 ]
 
 function setTab(tab) {
-  if (tab === 'coords') {
-    if (!isCoords.value) prefs.value.lastMemoryMode = mode.value
-    mode.value = 'coords'
-  } else if (isCoords.value) {
-    mode.value = prefs.value.lastMemoryMode || '1'
-  }
+  if (isMemory.value) prefs.value.lastMemoryMode = mode.value
+  if (tab === 'coords' || tab === 'play') mode.value = tab
+  else if (!isMemory.value) mode.value = prefs.value.lastMemoryMode || '1'
 }
 </script>
 
 <template>
   <div class="tabs" role="tablist" aria-label="Trainer">
-    <button role="tab" :aria-selected="!isCoords" :class="{ on: !isCoords }" @click="setTab('memory')">Memory</button>
+    <button role="tab" :aria-selected="isMemory" :class="{ on: isMemory }" @click="setTab('memory')">Memory</button>
     <button role="tab" :aria-selected="isCoords" :class="{ on: isCoords }" @click="setTab('coords')">Coordinates</button>
+    <button role="tab" :aria-selected="isPlay" :class="{ on: isPlay }" @click="setTab('play')">Play</button>
   </div>
 
-  <div v-if="!isCoords" class="levels" role="radiogroup" aria-label="Level">
+  <div v-if="isMemory" class="levels" role="radiogroup" aria-label="Level">
     <button
       v-for="m in memoryModes"
       :key="m.id"
@@ -54,7 +54,7 @@ function setTab(tab) {
 <style scoped>
 .tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 3px;
   padding: 3px;
   border-radius: 12px;

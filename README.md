@@ -9,6 +9,7 @@ npm run build        # production build in dist/, includes the service worker
 npm run assets       # regenerate icons and splash screens in public/
 npm test             # unit tests (comparison, generation, FEN)
 npm run check:games  # validate the built-in game lines
+npm run test:browser # drives the Play tab in a real browser (see scripts/browser-tests/README.md)
 ```
 
 ## How it works
