@@ -6,9 +6,10 @@ import { sheetOpen } from '../composables/useSheet.js'
 const props = defineProps({
   focus: { type: Boolean, default: false },
   fillMin: { type: Number, default: 0 },
+  tall: { type: Boolean, default: false }, // the settings have the whole panel
 })
 
-const isPhone = useMediaQuery('(max-width: 760px), (max-aspect-ratio: 4/5)')
+const isPhone = useMediaQuery('(max-width: 760px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 4/5)')
 const menuLabel = inject('menuLabel', null)
 const close = () => (sheetOpen.value = false)
 watch(() => props.focus, (f) => f && close(), { immediate: true })
@@ -53,10 +54,25 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
 </script>
 
 <template>
-  <div class="layout" :class="{ focus }">
+  <div class="layout" :class="{ focus, tall }">
+    <div class="map" aria-hidden="true"><span class="lines" /><span class="signal" /></div>
     <Transition name="scrim">
       <div v-if="isPhone && sheetOpen" class="scrim" aria-hidden="true" @pointerdown="close" />
     </Transition>
+    <div
+      class="head"
+      :class="{ open: sheetOpen, dragging }"
+      :style="isPhone && dragY ? { transform: `translateY(${dragY}px)` } : null"
+      :inert="(isPhone && !sheetOpen) || undefined"
+      @pointerdown="onDown"
+      @pointermove="onMove"
+      @pointerup="onUp"
+      @pointercancel="onUp"
+      @click.capture="onClickCapture"
+    >
+      <span class="grab" aria-hidden="true" />
+      <slot name="header" />
+    </div>
     <div class="stage" :style="{ '--body-h': `${bodyHeight}px`, '--fill-min': `${fillMin}px` }">
       <section class="board-area">
         <div class="board-box"><slot name="board" /></div>
@@ -65,20 +81,6 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
       <div class="fill"><slot name="fill" /></div>
     </div>
     <div class="actions">
-      <div
-        class="head"
-        :class="{ open: sheetOpen, dragging }"
-        :style="isPhone && dragY ? { transform: `translateY(${dragY}px)` } : null"
-        :inert="(isPhone && !sheetOpen) || undefined"
-        @pointerdown="onDown"
-        @pointermove="onMove"
-        @pointerup="onUp"
-        @pointercancel="onUp"
-        @click.capture="onClickCapture"
-      >
-        <span class="grab" aria-hidden="true" />
-        <slot name="header" />
-      </div>
       <button v-if="isPhone && !focus" class="btn menu-btn" aria-label="Mode and settings" :aria-expanded="sheetOpen" @click="sheetOpen = !sheetOpen">
         <span v-if="menuLabel">{{ menuLabel.text }}</span>
       </button>
@@ -90,18 +92,42 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
 <style scoped>
 .layout {
   --panel-w: 340px;
-  --pad: 20px;
+  --pad: 22px;
+  position: relative;
+  isolation: isolate;
   height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, calc(100dvh - 2 * var(--pad))) var(--panel-w);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
+    'board head'
     'board body'
     'board fill'
     'board actions';
   justify-content: center;
-  gap: 0 24px;
+  gap: 0 32px;
   padding: var(--pad);
+}
+/* the contour map of adarshdhital.me, quiet behind everything */
+.map,
+.map span {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.map {
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.25) 55%, transparent);
+}
+.map .lines {
+  background: var(--text-dim);
+  opacity: 0.32;
+  mask: url('../assets/map/lines.svg') -240px -330px / 1600px 1200px;
+}
+.map .signal {
+  background: var(--signal);
+  opacity: 0.6;
+  mask: url('../assets/map/signal.svg') -240px -330px / 1600px 1200px;
 }
 .stage {
   display: contents;
@@ -110,22 +136,26 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
 .layout.focus .head {
   display: none;
 }
-/* mode and settings: on desktop they sit right above the buttons. on phones they live in a bottom sheet */
+/* mode and settings: on desktop at the top of the panel. on phones they live in a bottom sheet */
 .head {
-  order: -1;
-  flex: 1 1 100%;
+  grid-area: head;
+  position: relative;
+  z-index: 4;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 4px;
+  gap: 18px;
+  margin-bottom: 20px;
 }
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 55;
+.layout.tall .head {
+  grid-row: 1 / 4;
+  gap: 30px;
 }
+/* above the panel, so a piece dragged from the palette is seen on its whole way */
 .board-area {
   grid-area: board;
+  position: relative;
+  z-index: 3;
   container-type: size;
   min-width: 0;
   min-height: 0;
@@ -142,9 +172,9 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
-/* an empty body takes no room, so the panel starts at the top edge */
+/* an empty body takes no room */
 .body:empty {
   display: none;
 }
@@ -154,9 +184,10 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   overflow-y: auto;
   scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) transparent;
 }
 .actions {
   grid-area: actions;
@@ -174,7 +205,7 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
 .actions .menu-btn {
   flex: none;
   gap: 6px;
-  padding: 0 14px;
+  padding: 0 18px;
   max-width: 48%;
   white-space: nowrap;
 }
@@ -183,15 +214,16 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   text-overflow: ellipsis;
 }
 
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+@media (max-width: 760px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 4/5) {
   .layout {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
+    gap: 12px;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
   }
-  .head {
-    gap: 8px;
+  /* the board covers the top, so here the map is at the foot */
+  .map {
+    mask-image: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.3) 45%, transparent 75%);
   }
   .body,
   .fill {
@@ -203,7 +235,7 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
     container-type: size;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
   .board-area {
     container-type: normal;
@@ -211,7 +243,7 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   }
   /* full width unless the height left after the body is smaller */
   .board-box {
-    width: min(100cqw, calc(100cqh - var(--body-h) - var(--fill-min) - 20px));
+    width: min(100cqw, calc(100cqh - var(--body-h) - var(--fill-min) - 24px));
     margin: 0 auto;
   }
   .body {
@@ -227,6 +259,9 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   .fill:empty {
     display: none;
   }
+  .actions {
+    z-index: 4;
+  }
   .actions :deep(.btn) {
     height: 3.2rem;
     font-size: 1rem;
@@ -234,34 +269,20 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   .actions :deep(.btn.icon) {
     width: 3.2rem;
   }
-  .head {
-    order: 0;
+  /* only its sign, so all of the buttons fit in one row and the board stays large */
+  .actions :deep(.btn.round-on-phone) {
     flex: none;
-    margin: 0;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 60;
-    background: var(--surface-1);
-    border: 1px solid var(--surface-4);
-    opacity: 1;
-    visibility: visible;
-    gap: 12px;
-    padding: 10px 14px calc(18px + env(safe-area-inset-bottom));
-    border-radius: 20px 20px 0 0;
-    border-width: 1px 0 0;
-    box-shadow: 0 -12px 40px -8px rgb(0 0 0 / 0.7);
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(105%);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    width: 3.2rem;
+    padding: 0;
   }
-  .head.open {
-    transform: none;
+  .actions :deep(.btn.round-on-phone span) {
+    display: none;
   }
   .scrim {
-    background: rgb(0 0 0 / 0.5);
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgb(8 10 15 / 0.62);
   }
   .scrim-enter-active,
   .scrim-leave-active {
@@ -271,19 +292,52 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   .scrim-leave-to {
     opacity: 0;
   }
-  .head {
+  .head,
+  .layout.tall .head {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    gap: 22px;
+    margin: 0;
+    padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+    background: var(--surface-1);
     touch-action: none;
+    transform: translateY(105%);
+    transition: transform 0.32s var(--settle);
   }
-  .head.dragging {
+  .layout .head.open {
+    transform: none;
+    box-shadow: 0 -16px 50px -10px rgb(0 0 0 / 0.7);
+  }
+  .layout .head.dragging {
     transition: none;
   }
   .grab {
     display: block;
+    flex: none;
     width: 40px;
     height: 4px;
-    margin: 0 auto 4px;
+    margin: 0 auto -8px;
     border-radius: 99px;
     background: var(--surface-4);
+  }
+}
+/* a phone on its side */
+@media (max-height: 480px) and (min-aspect-ratio: 4/5) {
+  .layout {
+    --pad: 14px;
+  }
+  .layout .head,
+  .layout.tall .head {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .body,
+  .fill {
+    margin-bottom: 12px;
   }
 }
 </style>

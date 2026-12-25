@@ -32,21 +32,20 @@ const OPTIONS = [
   padding: 3px;
   border-radius: 99px;
   background: var(--surface-2);
-  border: 1px solid var(--line);
 }
 button {
-  display: grid;
-  place-items: center;
-  height: 1.9rem;
-  padding: 0 0.8rem;
+  height: 2rem;
+  padding: 0 0.85rem;
   border-radius: 99px;
-  font-size: 0.85rem;
+  font-size: 0.94rem;
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-dim);
+  transition: color 0.15s;
 }
-button:hover {
-  background: var(--surface-3);
+button:hover,
+button:focus-visible {
+  color: var(--text);
 }
 button.on {
   background: var(--surface-4);

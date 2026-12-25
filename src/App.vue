@@ -13,7 +13,8 @@ import PlayEngine from './components/PlayEngine.vue'
 import LevelPicker from './components/LevelPicker.vue'
 import SideToggle from './components/SideToggle.vue'
 import AppHeader from './components/AppHeader.vue'
-import StudyTimePicker from './components/StudyTimePicker.vue'
+import LevelTitle from './components/LevelTitle.vue'
+import LevelBars from './components/LevelBars.vue'
 import IntroDialog from './components/IntroDialog.vue'
 
 const CUSTOM_DEFAULT_SECONDS = 30
@@ -45,12 +46,7 @@ const studySeconds = computed({
   set: (v) => (prefs.value.study[mode.value] = v),
 })
 
-const caption = computed(() => {
-  if (level.value) return `${level.value.pieces[0]}–${level.value.pieces[1]} pieces`
-  if (mode.value === 'coords') return 'Play as'
-  if (mode.value === 'play') return 'Stockfish · random side'
-  return editing.value ? 'Set up a position' : 'Custom position'
-})
+const caption = computed(() => (mode.value === 'coords' ? 'Play as' : mode.value === 'play' ? 'Stockfish, random side' : ''))
 
 const fmtTime = (t) => (t < 60 || t % 60 ? `${t}s` : `${t / 60}m`)
 provide(
@@ -90,7 +86,8 @@ function startCustom(fen) {
   again()
 }
 
-const playing = computed(() => phase.value === 'study' || phase.value === 'recall')
+// before a round the settings have the whole panel. later they fold into one line
+const isFresh = computed(() => phase.value === 'ready' && !editing.value)
 
 newRound()
 </script>
@@ -111,7 +108,7 @@ newRound()
 
   <CustomSetup v-else-if="editing" :initial="prefs.customFen" @start="startCustom">
     <template #header>
-      <AppHeader v-model="mode" :caption="caption"><template #control><StudyTimePicker v-model="studySeconds" /></template></AppHeader>
+      <AppHeader v-model="mode" v-model:seconds="studySeconds" folded />
     </template>
   </CustomSetup>
 
@@ -126,14 +123,18 @@ newRound()
     @redo="again(true)"
   >
     <template #header>
-      <AppHeader v-model="mode" :caption="caption" :lock="playing">
-        <template #control><StudyTimePicker v-model="studySeconds" :disabled="playing" /></template>
-      </AppHeader>
+      <AppHeader v-model="mode" v-model:seconds="studySeconds" :folded="!isFresh" />
+    </template>
+
+    <!-- phones: under the board before a round, where the settings are in the sheet -->
+    <template #ready>
+      <LevelTitle :mode="mode" />
+      <LevelBars v-if="level" v-model="mode" class="ready-bars" />
     </template>
 
     <template #result-actions>
       <button v-if="mode === 'custom'" class="btn" @click="editing = true">Edit</button>
-      <button v-if="level" class="btn" @click="again(true)"><RotateCcw /> Retry</button>
+      <button v-if="level" class="btn round-on-phone" aria-label="Retry" title="Study the same position again" @click="again(true)"><RotateCcw /> <span>Retry</span></button>
       <button v-if="level" class="btn primary" @click="newRound">Next position</button>
       <button v-else class="btn primary" @click="again(true)"><RotateCcw /> Try again</button>
     </template>

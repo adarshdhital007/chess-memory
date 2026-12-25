@@ -4,22 +4,14 @@ import { computed } from 'vue'
 const props = defineProps({ result: { type: Object, required: true } })
 const view = defineModel('view', { type: String, default: 'mine' })
 
-// two kinds: right, and wrong (a wrong piece, a piece on an empty square, or a piece you forgot)
-const CATEGORIES = [
-  { key: 'correct', label: 'Correct' },
-  { key: 'incorrect', label: 'Wrong' },
-]
-const counts = computed(() => ({
-  correct: props.result.counts.correct,
-  incorrect: props.result.counts.incorrect + props.result.counts.extra + props.result.counts.missing,
-}))
-
-const total = computed(() => CATEGORIES.reduce((n, c) => n + counts.value[c.key], 0))
-// the ring: green for the share you got right, red for the rest
-const ring = computed(() => {
-  if (!total.value) return 'var(--surface-3)'
-  const deg = (counts.value.correct / total.value) * 360
-  return `conic-gradient(var(--good) 0deg ${deg}deg, var(--bad) ${deg}deg 360deg)`
+const total = computed(() => props.result.squares.length)
+// one tick for each piece: the right ones first
+const ticks = computed(() => Array.from({ length: total.value }, (_, i) => i < props.result.counts.correct))
+const summary = computed(() => {
+  const { correct, incorrect, missing, extra } = props.result.counts
+  // no-break spaces, so that a number stays with its word when the line wraps
+  const slips = [missing && `${missing}\u00a0forgotten`, incorrect && `${incorrect}\u00a0mixed\u00a0up`, extra && `${extra}\u00a0too\u00a0many`].filter(Boolean)
+  return `${correct} of ${total.value} right${slips.length ? `, ${slips.join(', ')}` : ''}.`
 })
 const verdict = computed(() => {
   const a = props.result.accuracy
@@ -34,24 +26,14 @@ const verdict = computed(() => {
 
 <template>
   <div class="summary">
-    <div class="card">
-      <div class="ring" :style="{ background: ring }" role="img" :aria-label="`${result.accuracy}% accuracy`">
-        <div class="ring-inner">
-          <strong>{{ result.accuracy }}<small>%</small></strong>
-          <span>ACCURACY</span>
-        </div>
-      </div>
-      <div class="info">
-        <h3>{{ verdict }}</h3>
-        <p>{{ counts.correct }} out of {{ total }} correct.</p>
-        <div class="legend">
-          <div v-for="c in CATEGORIES" :key="c.key" class="count" :class="c.key">
-            <span class="l"><i />{{ c.label }}</span>
-            <span class="n">{{ counts[c.key] }}</span>
-          </div>
-        </div>
+    <div class="score">
+      <strong class="wide">{{ result.accuracy }}<small>%</small></strong>
+      <div>
+        <h3 class="wide">{{ verdict }}</h3>
+        <p>{{ summary }}</p>
       </div>
     </div>
+    <div class="ticks" aria-hidden="true"><i v-for="(isRight, i) in ticks" :key="i" :class="{ slip: !isRight }" /></div>
 
     <div class="toggle" role="tablist" aria-label="Board shown">
       <button role="tab" :aria-selected="view === 'mine'" :class="{ on: view === 'mine' }" @click="view = 'mine'">
@@ -69,153 +51,100 @@ const verdict = computed(() => {
 .summary {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
-/* score card: a ring for the accuracy, the counts beside it */
-.card {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-}
-.ring {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 118px;
-  height: 118px;
-  border-radius: 50%;
-}
-.ring-inner {
+.score {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: var(--surface-1);
-}
-.ring-inner strong {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 1px;
-  font-size: 1.7rem;
-  font-weight: 650;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.ring-inner small {
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--text-dim);
-}
-.ring-inner span {
-  font-size: 0.55rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--text-dim);
-}
-.info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.info h3 {
-  margin: 0 0 2px;
-  font-size: 1.15rem;
-}
-.info p {
-  margin: 0 0 12px;
-  font-size: 0.8rem;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-.legend {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 11rem;
-}
-/* dot, name and number on one line */
-.count {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 14px;
 }
-.n {
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1;
+.score strong {
+  font-size: 5rem;
+  font-weight: 600;
+  line-height: 0.85;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  color: var(--signal);
+}
+.score small {
+  margin-left: 0.04em;
+  font-size: 0.5em;
+  letter-spacing: 0;
+}
+h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+p {
+  margin: 3px 0 0;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+  text-wrap: balance;
   font-variant-numeric: tabular-nums;
 }
-.l {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-dim);
+.ticks {
+  display: flex;
+  gap: 3px;
 }
-.l i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.ticks i {
+  flex: 1;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--signal);
 }
-.correct i { background: var(--good); }
-.incorrect i { background: var(--bad); }
+.ticks i.slip {
+  background: var(--bad);
+}
 
 .toggle {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3px;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: 99px;
   background: var(--surface-2);
 }
 .toggle button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 2.2rem;
-  border-radius: 8px;
-  font-weight: 650;
-  font-size: 0.88rem;
+  height: 2.1rem;
+  border-radius: 99px;
+  font-weight: 600;
+  font-size: 0.94rem;
   color: var(--text-dim);
+  transition: color 0.15s;
+}
+.toggle button:hover,
+.toggle button:focus-visible {
+  color: var(--text);
 }
 .toggle button.on {
   background: var(--surface-4);
   color: var(--text);
 }
 
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+@media (max-width: 760px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 4/5) {
   .summary {
     flex: none;
-    gap: 8px;
+    gap: 12px;
   }
-  .card {
-    gap: 14px;
-    padding: 12px 14px;
+  .score {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+    padding: 4px 4px 0;
   }
-  .ring {
-    width: 96px;
-    height: 96px;
+  .score strong {
+    font-size: 3.6rem;
   }
-  .ring-inner {
-    width: 78px;
-    height: 78px;
+  h3 {
+    font-size: 1.15rem;
   }
-  .ring-inner strong {
-    font-size: 1.4rem;
+  p {
+    font-size: 0.9rem;
+  }
+  .ticks i {
+    height: 7px;
   }
 }
 </style>

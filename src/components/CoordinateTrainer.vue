@@ -5,7 +5,7 @@ import PracticeLayout from './PracticeLayout.vue'
 import ChessBoard from './ChessBoard.vue'
 import { prefs } from '../composables/usePrefs.js'
 import { useCountdown } from '../composables/useCountdown.js'
-import { randomSquare } from '../lib/squares.js'
+import { randomSquare, toneOf } from '../lib/squares.js'
 import { EMPTY_FEN } from '../lib/fen.js'
 
 const DURATION = 30
@@ -96,7 +96,7 @@ function finish() {
 
 function showFlash(key, ok) {
   clearTimeout(flashTimer)
-  flash.value = new Map([[key, ok ? 'cm-correct' : 'cm-incorrect']])
+  flash.value = new Map([[key, ok ? 'cm-hit' : 'cm-incorrect']])
   flashTimer = setTimeout(() => (flash.value = new Map()), 220)
 }
 
@@ -159,59 +159,46 @@ onBeforeUnmount(() => {
           <button class="btn primary" @click="prefs.coordsHintSeen = true">Got it</button>
         </div>
         <div v-if="phase === 'idle' && !prefs.coordsHintSeen" class="names" aria-hidden="true">
-          <span v-for="sq in squareNames" :key="sq" :class="{ hit: sq === EXAMPLE }">{{ sq }}</span>
+          <span v-for="sq in squareNames" :key="sq" :class="[toneOf(sq), { hit: sq === EXAMPLE }]">{{ sq }}</span>
         </div>
       </div>
     </template>
 
-    <div v-if="phase === 'running'" class="track"><div class="fill-bar" :style="{ transform: `scaleX(${countdown.progress.value})` }" /></div>
-    <div v-else-if="phase === 'done'" class="result">
-      <span class="r-score">{{ lastScore }}</span>
-      <span class="r-meta">
-        <b v-if="newBest">New best</b>
-        <template v-else>Best {{ best }}</template>
-        · {{ accuracy }}% accurate · {{ orientation }}
-      </span>
+    <div v-if="phase === 'running'" class="now">
+      <div class="pair">
+        <p class="big wide">{{ score }} <small>found</small></p>
+        <p class="clock wide">{{ countdown.secondsLeft.value }}<small>s</small></p>
+      </div>
+      <div class="track"><div class="fill-bar" :style="{ transform: `scaleX(${countdown.progress.value})` }" /></div>
+    </div>
+    <div v-else-if="phase === 'done'">
+      <p class="big wide">{{ lastScore }} <small>found in {{ DURATION }} seconds</small></p>
+      <p class="note"><b v-if="newBest">New best as {{ orientation }}.</b><template v-else>Your best as {{ orientation }} is {{ best }}.</template> {{ accuracy }}% of your clicks were right.</p>
+    </div>
+    <div v-else>
+      <div v-if="prefs.coordsColor === 'random'" class="pair even">
+        <p class="big wide">{{ prefs.coordsBest.white ?? 0 }} <small>best as white</small></p>
+        <p class="big wide">{{ prefs.coordsBest.black ?? 0 }} <small>best as black</small></p>
+      </div>
+      <p v-else class="big wide">{{ best }} <small>best as {{ prefs.coordsColor }}</small></p>
+      <p class="note">Find as many squares as you can in {{ DURATION }} seconds.</p>
     </div>
 
     <template #fill>
-      <div class="stats">
-        <div>
-          <span class="n">{{ phase === 'running' ? score : best }}</span>
-          <span class="l">{{ phase === 'running' ? 'found' : `best as ${prefs.coordsColor === 'random' ? 'white / black' : prefs.coordsColor}` }}</span>
-        </div>
-        <div v-if="phase === 'running'">
-          <span class="n mono">{{ countdown.secondsLeft.value }}<small>s</small></span>
-          <span class="l">left</span>
-        </div>
-        <div v-else-if="prefs.coordsColor === 'random'">
-          <span class="n">{{ prefs.coordsBest.black ?? 0 }}</span>
-          <span class="l">best as black</span>
-        </div>
-      </div>
-
       <!-- the squares clicked by mistake this round: what was asked, what was clicked -->
       <section v-if="missLog.length" class="misses" aria-label="Misses this round">
-        <header class="misses-head">
-          <span>Misses</span>
-          <span class="count">{{ missLog.length }}</span>
-        </header>
+        <header class="list-head">Missed <span>{{ missLog.length }}</span></header>
         <ol class="miss-list">
           <li v-for="m in missLog" :key="m.id" class="miss">
-            <span class="m-want">{{ m.want }}</span>
-            <span class="m-arrow" aria-hidden="true">→</span>
-            <span class="m-got">{{ m.got }}</span>
-            <span class="m-note">you clicked {{ m.got }}</span>
+            <span class="m-want wide">{{ m.want }}</span>
+            <span class="m-note">you pressed <b>{{ m.got }}</b></span>
           </li>
         </ol>
       </section>
 
       <!-- every finished game, newest first -->
       <div v-if="phase !== 'running'" class="games" aria-label="Played games">
-        <div class="games-head">
-          <span>Games</span>
-          <span class="count">{{ prefs.coordsGames.length }}</span>
-        </div>
+        <div class="games-head list-head">Games <span>{{ prefs.coordsGames.length }}</span></div>
         <p v-if="!prefs.coordsGames.length" class="games-empty">Finished games are kept here.</p>
         <ol v-else class="games-list">
           <li v-for="g in prefs.coordsGames" :key="g.t" class="game">
@@ -228,17 +215,21 @@ onBeforeUnmount(() => {
 
     <template #actions>
       <template v-if="phase === 'running'">
-        <button class="btn" title="Stop (Esc)" @click="stop"><Square :size="16" fill="currentColor" /> Stop</button>
+        <button class="btn" title="Stop (Esc)" @click="stop"><Square :size="16" fill="currentColor" /> Stop <kbd>esc</kbd></button>
       </template>
       <button v-else class="btn primary" @click="start">
         <component :is="phase === 'done' ? RotateCcw : Play" :fill="phase === 'done' ? 'none' : 'currentColor'" />
-        {{ phase === 'done' ? 'Again' : 'Start' }}
+        {{ phase === 'done' ? 'Again' : 'Start' }} <kbd>space</kbd>
       </button>
     </template>
   </PracticeLayout>
 </template>
 
 <style scoped>
+.coord-board {
+  position: relative;
+  container-type: inline-size;
+}
 /* the names written on the board before a round */
 .names {
   position: absolute;
@@ -253,13 +244,16 @@ onBeforeUnmount(() => {
   place-items: center;
   font-size: 3.2cqw;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: rgb(255 255 255 / 0.78);
+}
+.names .light {
+  color: #5d7f70;
+}
+.names .dark {
+  color: #c9dccf;
 }
 .names span.hit {
-  color: #fff;
-  font-weight: 800;
-  box-shadow: inset 0 0 0 0.5cqw rgb(255 255 255 / 0.9);
+  background: var(--signal);
+  color: var(--bg);
 }
 .hint {
   position: absolute;
@@ -269,100 +263,32 @@ onBeforeUnmount(() => {
   transform: translate(-50%, -50%);
   width: min(86%, 340px);
   display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 14px;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 18px;
   background: var(--surface-1);
-  border: 1px solid var(--surface-4);
-  box-shadow: 0 20px 50px -10px rgb(0 0 0 / 0.7);
+  box-shadow: 0 24px 60px -10px rgb(0 0 0 / 0.7);
 }
 .hint p {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.98rem;
   line-height: 1.5;
-  color: var(--text-dim);
+  color: var(--text-soft);
 }
 .hint b {
   color: var(--text);
 }
-.misses {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  flex: 1 1 0;
-  border-radius: 12px;
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-  overflow: hidden;
-}
-.misses-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 2.3rem;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-.miss-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-.miss {
-  display: grid;
-  grid-template-columns: auto auto auto 1fr;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
-}
-.miss:last-child {
-  border-bottom: none;
-}
-.m-want {
-  font-weight: 800;
-}
-.m-arrow {
-  color: var(--text-dim);
-}
-.m-got {
-  font-weight: 800;
-  color: var(--bad);
-}
-.m-note {
-  text-align: right;
-  font-size: 0.78rem;
-  color: var(--text-dim);
-}
-.teach {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.5;
-  color: var(--text-dim);
-}
-.teach b {
-  color: var(--text);
-}
-.coord-board {
-  position: relative;
-  container-type: inline-size;
-}
+/* the square to find, in ink: it reads on light and on dark squares */
 .target {
   position: absolute;
   inset: 0;
   z-index: 15;
   overflow: hidden;
   pointer-events: none;
-  font-size: 22cqw;
-  font-weight: 800;
+  font-size: 30cqw;
+  font-weight: 700;
+  font-stretch: 116%;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 .t-now {
@@ -370,16 +296,12 @@ onBeforeUnmount(() => {
   inset: 0;
   display: grid;
   place-items: center;
-  color: #fff;
-  text-shadow:
-    0 2px 12px rgb(0 0 0 / 0.45),
-    0 0 2px rgb(0 0 0 / 0.6);
-  opacity: 0.92;
+  color: var(--bg);
 }
 .slide-enter-active,
 .slide-leave-active {
   transition:
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s var(--settle),
     opacity 0.28s ease;
 }
 .slide-enter-from {
@@ -391,98 +313,94 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
+.now {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pair {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.pair.even {
+  justify-content: flex-start;
+  gap: 28px;
+}
+.big,
+.clock {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: 5rem;
+  font-weight: 600;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--signal);
+}
+.pair.even .big {
+  font-size: 3.4rem;
+}
+.pair.even .big {
+  flex-direction: column;
+}
+.clock {
+  gap: 3px;
+  font-size: 2.2rem;
+  color: var(--text);
+}
+.big small,
+.clock small {
+  font-size: 1rem;
+  font-weight: 400;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  color: var(--text-soft);
+}
+.note {
+  margin: 14px 0 0;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+.note b {
+  font-weight: 600;
+  color: var(--signal);
+}
 .track {
-  height: 6px;
+  height: 4px;
   border-radius: 99px;
   background: var(--surface-3);
   overflow: hidden;
 }
 .fill-bar {
   height: 100%;
-  background: var(--accent);
+  background: var(--signal);
   transform-origin: left;
 }
-.result {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-.r-score {
-  font-size: 2.6rem;
-  font-weight: 800;
-  line-height: 1;
-}
-.r-meta {
-  color: var(--text-dim);
-  font-size: 0.88rem;
-}
-.r-meta b {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--accent);
-}
 
-.stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+.list-head {
+  flex: none;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.94rem;
+  font-weight: 600;
 }
-.stats > div {
-  display: flex;
-  flex-direction: column;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--surface-1);
-}
-.n {
-  font-size: 1.5rem;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-}
-.n small {
-  font-size: 0.85rem;
+.list-head span {
+  margin-left: 4px;
+  font-weight: 400;
   color: var(--text-dim);
 }
-.l {
-  font-size: 0.75rem;
-  color: var(--text-dim);
-}
-.mono {
-  font-family: var(--font-mono);
-}
-
-/* every finished game */
+.misses,
 .games {
   flex: 1 1 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  margin-top: 10px;
-  padding: 6px;
-  border-radius: 14px;
-  background: var(--surface-1);
 }
-.games-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 10px 8px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-.count {
-  font-variant-numeric: tabular-nums;
-}
-.games-empty {
-  margin: 0;
-  padding: 10px 10px 14px;
-  color: var(--text-dim);
-  font-size: 0.85rem;
-}
+.miss-list,
 .games-list {
   flex: 1 1 0;
   min-height: 0;
@@ -491,27 +409,51 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   list-style: none;
   scrollbar-width: thin;
+  scrollbar-color: var(--surface-3) transparent;
   font-variant-numeric: tabular-nums;
-  padding: 4px;
+}
+.miss {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.m-want {
+  width: 2.2rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.m-note {
+  font-size: 0.94rem;
+  color: var(--text-soft);
+}
+.m-note b {
+  font-weight: 600;
+  color: var(--bad);
+}
+.games-empty {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--text-dim);
+  font-size: 0.94rem;
 }
 .game {
   display: grid;
-  grid-template-columns: 2.6rem 1fr auto;
+  grid-template-columns: 2.4rem 1fr auto;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  transition: background 0.18s ease;
-}
-.game:hover {
-  background: var(--surface-2);
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
 }
 .g-score {
-  font-size: 1.1rem;
-  font-weight: 750;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
 }
 .g-score.top {
-  color: var(--accent);
+  color: var(--signal);
 }
 .g-main {
   display: flex;
@@ -519,16 +461,26 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 .g-side {
-  font-size: 0.88rem;
-  font-weight: 650;
+  font-size: 0.94rem;
+  font-weight: 500;
   text-transform: capitalize;
 }
 .g-when {
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   color: var(--text-dim);
 }
 .g-acc {
-  font-size: 0.85rem;
-  color: var(--text-dim);
+  font-size: 0.94rem;
+  color: var(--text-soft);
+}
+
+@media (max-width: 760px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 4/5) {
+  .big {
+    font-size: 3.6rem;
+  }
+  .note {
+    margin-top: 10px;
+    font-size: 0.94rem;
+  }
 }
 </style>

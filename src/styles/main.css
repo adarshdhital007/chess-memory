@@ -1,21 +1,38 @@
-:root {
-  --bg: #141414;
-  --surface-1: #1b1b1b;
-  --surface-2: #222222;
-  --surface-3: #2c2c2c;
-  --surface-4: #3a3a3a;
-  --line: #333333;
-  --text: #ececec;
-  --text-dim: #9a9a9a;
-  --accent: #e4e4e4;
-  --accent-hover: #ffffff;
-  --accent-ink: #151515;
-  --accent-soft: rgb(228 228 228 / 0.12);
-  --good: #6fbf73;
-  --bad: #e5604d;
+/* Archivo and Martian Mono (SIL Open Font License 1.1), the two faces of adarshdhital.me. both carry a width axis */
+@font-face {
+  font-family: 'Archivo';
+  src: url('../assets/fonts/archivo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Martian Mono';
+  src: url('../assets/fonts/martian-mono.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  font-display: swap;
+}
 
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+:root {
+  --bg: #0e1118;
+  --surface-1: #151923;
+  --surface-2: #1f2532;
+  --surface-3: #2b3242;
+  --surface-4: #3a4357;
+  --line: #2b3242;
+  --text: #eaedf4;
+  --text-soft: #b6bece;
+  --text-dim: #8a94a9;
+  --signal: #14ba90;
+  --bad: #ff7d6b;
+  /* the board, and every small square with a piece on it */
+  --sq-light: #dfe3d4;
+  --sq-dark: #3d7a67;
+
+  --font-body: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Martian Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --settle: cubic-bezier(0.22, 1, 0.36, 1);
 
   color-scheme: dark;
   font-family: var(--font-body);
@@ -66,40 +83,60 @@ button::-moz-focus-inner {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* headings and numbers are set wide, small print condensed */
+.wide {
+  font-stretch: 116%;
+  letter-spacing: -0.02em;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-stretch: 78%;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   height: 2.9rem;
-  padding: 0 1.1rem;
-  border-radius: 10px;
-  background: var(--surface-3);
-  font-weight: 650;
-  font-size: 0.95rem;
+  padding: 0 1.25rem;
+  border-radius: 99px;
+  background: var(--surface-2);
+  font-weight: 600;
+  font-size: 0.98rem;
   white-space: nowrap;
   transition:
     background 0.15s,
+    color 0.15s,
     transform 0.1s;
 }
-.btn:hover {
+/* there is no focus ring, so a button reached by keyboard looks like one under the mouse */
+.btn:focus-visible {
   background: var(--surface-4);
 }
-.btn:active {
+.btn:active:not(:disabled) {
   transform: scale(0.98);
 }
 .btn.primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--text);
+  color: var(--bg);
 }
-.btn.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+.btn.primary:focus-visible {
+  background: #fff;
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background: var(--surface-3);
+  }
+  .btn.primary:hover:not(:disabled) {
+    background: #fff;
+  }
 }
 .btn.icon {
   flex: 0 0 auto;
   width: 2.9rem;
   padding: 0;
-  color: var(--text-dim);
+  color: var(--text-soft);
 }
 .btn:disabled {
   opacity: 0.4;
@@ -113,11 +150,10 @@ button::-moz-focus-inner {
 
 kbd {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  padding: 0.05rem 0.3rem;
-  border-radius: 4px;
-  border: 1px solid rgb(0 0 0 / 0.2);
-  opacity: 0.65;
+  font-stretch: 78%;
+  font-size: 0.78rem;
+  font-weight: 400;
+  opacity: 0.6;
 }
 @media (hover: none) {
   kbd {
@@ -125,11 +161,10 @@ kbd {
   }
 }
 
-/* lichess grey board image (lila, agplv3+), a8 is light */
+/* a tournament board: a8 is light. drawn, so it stays sharp at every size */
 cg-board {
-  background-color: #9a9a9a;
-  background-image: url('../assets/board/grey.jpg');
-  background-size: cover;
+  background: repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%) 0 0 / 25% 25%;
+  border-radius: 8px;
 }
 .cg-wrap coords {
   font-family: var(--font-body);
@@ -155,8 +190,8 @@ cg-board {
 }
 /* a1 is dark, so rank 1 and file a get the light ink */
 .cg-wrap coords {
-  --ink-on-dark: #d6d6d6;
-  --ink-on-light: #6a6a6a;
+  --ink-on-dark: #c9dccf;
+  --ink-on-light: #5d7f70;
 }
 .cg-wrap coords.ranks coord:nth-child(odd),
 .cg-wrap coords.files coord:nth-child(odd) {
@@ -176,19 +211,52 @@ cg-board {
   color: var(--ink-on-dark);
 }
 
-cg-board square.cm-correct {
-  background: rgb(111 191 115 / 0.32);
-}
+/* what is right stays as it is, so what is wrong is seen at once */
 cg-board square.cm-incorrect,
 cg-board square.cm-missing,
 cg-board square.cm-extra {
-  background: rgb(229 96 77 / 0.38);
+  background: var(--bad);
 }
+/* a piece on a square that should be empty */
+cg-board square.cm-extra {
+  background: repeating-linear-gradient(-45deg, var(--bad) 0 7px, #e2604f 7px 14px);
+}
+/* the square just pressed in Coordinates */
+cg-board square.cm-hit {
+  background: var(--signal);
+}
+/* a highlight in a corner follows the round corner of the board */
+cg-board square.cm-tl { border-top-left-radius: 8px; }
+cg-board square.cm-tr { border-top-right-radius: 8px; }
+cg-board square.cm-bl { border-bottom-left-radius: 8px; }
+cg-board square.cm-br { border-bottom-right-radius: 8px; }
 cg-board square.cm-focus {
-  box-shadow: inset 0 0 0 3px var(--text);
+  box-shadow: inset 0 0 0 4px var(--bg);
 }
 .cg-wrap cg-auto-pieces piece {
-  opacity: 0.55;
+  opacity: 0.6;
+}
+
+/* a real game: the last move, and where a piece can go */
+cg-board square.last-move {
+  background: rgb(240 190 92 / 0.62);
+}
+cg-board square.selected {
+  background: rgb(20 186 144 / 0.6);
+}
+cg-board square.move-dest {
+  background: radial-gradient(rgb(14 17 24 / 0.42) 19%, transparent 20%);
+}
+cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0 79%, rgb(14 17 24 / 0.42) 80%);
+}
+
+/* one small square with a piece on it, as in the palette and the lists */
+.on-light {
+  background: var(--sq-light);
+}
+.on-dark {
+  background: var(--sq-dark);
 }
 
 @media (prefers-reduced-motion: reduce) {

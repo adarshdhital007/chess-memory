@@ -8,3 +8,8 @@ export function randomSquare(avoid) {
   while (sq === avoid)
   return sq
 }
+
+// the colour of a square: a1 is dark
+export function toneOf(key) {
+  return (FILES.indexOf(key[0]) + Number(key[1])) % 2 ? 'dark' : 'light'
+}

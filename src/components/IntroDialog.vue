@@ -8,7 +8,7 @@ import { sheetOpen } from '../composables/useSheet.js'
 const open = ref(!prefs.value.introSeen)
 const step = ref(0)
 
-const isPhone = useMediaQuery('(max-width: 760px), (max-aspect-ratio: 4/5)')
+const isPhone = useMediaQuery('(max-width: 760px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 4/5)')
 
 const ALL = [
   {
@@ -25,7 +25,7 @@ const ALL = [
     target: '.head',
     drawer: true, // a bottom sheet on phones, so it is opened for this step
     title: 'Modes and settings',
-    body: 'The tabs, the level and the study time live here, right above the start button.',
+    body: 'Pick a level by its stack: the taller it is, the more pieces. Under it you set how long you may look.',
   },
   {
     target: '.actions .menu-btn',
@@ -76,7 +76,16 @@ async function place() {
     reveal()
     return
   }
-  // the card always sits just above the Level and Reveal row (above the drawer while that is open), so it never covers the page
+  // beside a part of the panel, over the board, so it covers nothing that it is about
+  if (!isPhone.value && !s0.square) {
+    cardPos.value = {
+      top: clamp(rect.value.top + (rect.value.height - ch) / 2, 12, vh - ch - 12),
+      left: Math.max(12, rect.value.left - GAP - cw),
+    }
+    reveal()
+    return
+  }
+  // the card sits just above the Level and Reveal row (above the drawer while that is open), so it never covers the page
   const anchor = document.querySelector(s0.drawer && isPhone.value ? '.head' : '.actions')?.getBoundingClientRect()
   if (!anchor) {
     cardPos.value = { top: vh - ch - 12, left: (vw - cw) / 2 }
@@ -129,15 +138,12 @@ onBeforeUnmount(() => open.value && (sheetOpen.value = false))
 <template>
   <Transition name="intro">
     <div v-if="open" class="tour" role="dialog" aria-modal="true" aria-labelledby="intro-title">
-      <div v-if="rect" class="spot" :style="{ borderRadius: current.square ? '0' : undefined,  top: rect.top + 'px', left: rect.left + 'px', width: rect.width + 'px', height: rect.height + 'px' }" />
+      <div v-if="rect" class="spot" :style="{ top: rect.top + 'px', left: rect.left + 'px', width: rect.width + 'px', height: rect.height + 'px' }" />
       <div v-else class="dim" />
       <div ref="cardEl" class="card" :class="{ shown }" :style="{ top: cardPos.top + 'px', left: cardPos.left + 'px' }">
-        <p class="count">{{ step + 1 }} / {{ STEPS.length }}</p>
-        <h2 id="intro-title">{{ current.title }}</h2>
+        <p class="count">{{ step + 1 }} of {{ STEPS.length }}</p>
+        <h2 id="intro-title" class="wide">{{ current.title }}</h2>
         <p class="body">{{ current.body }}</p>
-        <div class="dots" aria-hidden="true">
-          <span v-for="(_, i) in STEPS" :key="i" :class="{ on: i === step }" />
-        </div>
         <div class="foot">
           <button v-if="first" class="skip" @click="close">Skip</button>
           <button v-else class="skip" @click="back">Back</button>
@@ -157,78 +163,58 @@ onBeforeUnmount(() => open.value && (sheetOpen.value = false))
 .dim {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 0.65);
+  background: rgb(8 10 15 / 0.72);
 }
 /* the cut-out: a huge shadow darkens everything except this box, and the border and glow mark it */
 .spot {
   position: absolute;
   border-radius: 14px;
-  border: 2px solid var(--accent);
-  box-shadow:
-    0 0 0 9999px rgb(0 0 0 / 0.65),
-    0 0 0 5px rgb(255 255 255 / 0.1),
-    0 0 28px 2px rgb(255 255 255 / 0.18);
+  border: 2px solid var(--signal);
+  box-shadow: 0 0 0 9999px rgb(8 10 15 / 0.72);
   transition:
-    top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    top 0.3s var(--settle),
+    left 0.3s var(--settle),
+    width 0.3s var(--settle),
+    height 0.3s var(--settle);
   animation: ring 1.8s ease-in-out infinite;
 }
 @keyframes ring {
   50% {
-    border-color: rgb(255 255 255 / 0.35);
+    border-color: rgb(20 186 144 / 0.35);
   }
 }
 .card {
   position: absolute;
   width: min(340px, calc(100vw - 24px));
-  padding: 18px 18px 16px;
-  border-radius: 16px;
+  padding: 22px;
+  border-radius: 20px;
   background: var(--surface-1);
-  border: 1px solid var(--surface-4);
   box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.7);
   opacity: 0;
 }
 .card.shown {
   opacity: 1;
   transition:
-    top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.3s var(--settle),
+    left 0.3s var(--settle),
     opacity 0.2s;
 }
 .count {
-  margin: 0 0 4px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  margin: 0 0 8px;
+  font-size: 0.88rem;
   color: var(--text-dim);
 }
 h2 {
-  margin: 0 0 6px;
-  font-size: 1.15rem;
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.15;
 }
 .body {
-  margin: 0 0 14px;
-  font-size: 0.92rem;
+  margin: 0 0 20px;
+  font-size: 0.98rem;
   line-height: 1.5;
-  color: var(--text-dim);
-}
-.dots {
-  display: flex;
-  gap: 5px;
-  margin-bottom: 14px;
-}
-.dots span {
-  width: 6px;
-  height: 6px;
-  border-radius: 99px;
-  background: var(--surface-4);
-  transition: width 0.2s, background 0.2s;
-}
-.dots span.on {
-  width: 18px;
-  background: var(--accent);
+  color: var(--text-soft);
 }
 .foot {
   display: flex;

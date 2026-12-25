@@ -2,7 +2,6 @@
 const props = defineProps({
   tool: { type: String, default: '' },
   big: { type: Boolean, default: false },
-  disabled: { type: Boolean, default: false },
   redo: { type: Boolean, default: false },
 })
 const emit = defineEmits(['pick', 'drag', 'redo', 'clear'])
@@ -19,14 +18,14 @@ function press(color, role, e) {
 
 <template>
   <div class="host" :class="{ big }">
-  <div class="palette" :class="{ disabled }" :aria-disabled="disabled || undefined" :inert="disabled || undefined">
+  <div class="palette">
     <div class="pieces">
       <template v-for="color in COLORS" :key="color">
         <button
           v-for="role in ROLES"
           :key="role"
           class="spare cg-wrap"
-          :class="{ active: tool === `${color}-${role}` }"
+          :class="[color === 'white' ? 'on-dark' : 'on-light', { active: tool === `${color}-${role}` }]"
           :aria-label="`${color} ${role}`"
           :title="`${color} ${role}: tap squares to place, or drag onto the board`"
           @mousedown.prevent="press(color, role, $event)"
@@ -46,19 +45,10 @@ function press(color, role, e) {
 </template>
 
 <style scoped>
-.palette.disabled {
-  opacity: 0.4;
-  filter: saturate(0.6);
-}
 .palette {
-  transition: opacity 0.25s;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.4rem;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  gap: 8px;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -66,31 +56,35 @@ function press(color, role, e) {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 0.3rem;
+  gap: 6px;
 }
+/* a square of the board: white pieces on dark ones and black pieces on light ones, so all of them stand out */
 .spare {
+  position: relative;
   aspect-ratio: 1;
   padding: 7%;
-  border: 1.5px solid transparent;
   border-radius: 8px;
-  background: var(--surface-3);
   cursor: grab;
   touch-action: none;
   -webkit-touch-callout: none;
   transition:
-    background 0.12s,
-    border-color 0.12s,
-    transform 0.12s;
-}
-.spare:hover {
-  background: var(--surface-4);
+    transform 0.15s var(--settle),
+    box-shadow 0.15s;
 }
 .spare:active {
-  transform: scale(0.94);
+  transform: scale(0.95);
 }
+/* the one in hand */
 .spare.active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--signal);
+  z-index: 1;
+}
+@media (hover: hover) {
+  .pieces .spare:not(.active):hover {
+    transform: translateY(-2px);
+  }
 }
 .spare piece {
   position: static;
@@ -111,10 +105,8 @@ function press(color, role, e) {
   --cols: 3;
   --rows: 4;
   flex: 1;
-  flex-direction: column;
-  gap: var(--gap);
-  padding: var(--gap);
-  border-radius: 14px;
+  /* room for the ring of the one in hand */
+  padding: 5px;
 }
 /* wide strip under the board: 6 x 2 */
 @container (min-aspect-ratio: 3/2) {
@@ -139,6 +131,7 @@ function press(color, role, e) {
 .big .pieces {
   flex: 1;
   min-height: 0;
+  max-height: 30rem;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
   gap: var(--gap);
@@ -146,8 +139,7 @@ function press(color, role, e) {
 .big .spare {
   aspect-ratio: auto;
   min-height: 0;
-  padding: 8%;
-  border-radius: 10px;
+  padding: 6%;
 }
 .big .spare piece {
   background-size: contain;
@@ -156,27 +148,22 @@ function press(color, role, e) {
 }
 .actions {
   display: flex;
-  gap: 0.3rem;
+  gap: 8px;
 }
 .act {
   flex: 1;
   height: 40px;
-  border-radius: 8px;
-  background: var(--surface-3);
-  color: var(--text-dim);
-  font-weight: 650;
-  font-size: 0.9rem;
+  border-radius: 99px;
+  color: var(--text-soft);
+  font-weight: 500;
+  font-size: 0.94rem;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
-.act:hover {
-  background: var(--surface-4);
+.act:hover,
+.act:focus-visible {
+  background: var(--surface-2);
   color: var(--text);
-}
-.big .actions {
-  flex: none;
-  gap: var(--gap);
-}
-.big .act {
-  height: 44px;
-  border-radius: 10px;
 }
 </style>

@@ -25,6 +25,14 @@ const autoShapes = () => [
   ...props.arrows.map((a) => ({ orig: a.orig, dest: a.dest, brush: a.brush ?? 'green' })),
 ]
 
+// a highlight on a corner square is told which corner it is in, to be as round as the board there
+const CORNERS = { a8: 'cm-tl', h8: 'cm-tr', a1: 'cm-bl', h1: 'cm-br' }
+const FLIPPED = { a8: 'cm-br', h8: 'cm-bl', a1: 'cm-tr', h1: 'cm-tl' }
+function customSquares() {
+  const corners = props.orientation === 'white' ? CORNERS : FLIPPED
+  return new Map([...toRaw(props.highlights)].map(([key, name]) => [key, corners[key] ? `${name} ${corners[key]}` : name]))
+}
+
 function playConfig() {
   const p = props.play
   return {
@@ -62,7 +70,7 @@ function mount() {
     viewOnly: !props.editable,
     disableContextMenu: true,
     animation: { enabled: true, duration: 180 },
-    highlight: { lastMove: false, check: false, custom: new Map(toRaw(props.highlights)) },
+    highlight: { lastMove: false, check: false, custom: customSquares() },
     movable: { free: true, color: props.editable ? 'both' : undefined, showDests: false },
     premovable: { enabled: false },
     draggable: { enabled: props.editable, showGhost: true, deleteOnDropOff: true },
@@ -114,7 +122,7 @@ watch(
 )
 watch(
   () => [props.highlights, props.ghosts, props.arrows],
-  () => cg?.set({ highlight: { custom: new Map(toRaw(props.highlights)) }, drawable: { autoShapes: autoShapes() } }),
+  () => cg?.set({ highlight: { custom: customSquares() }, drawable: { autoShapes: autoShapes() } }),
   { deep: true },
 )
 
@@ -135,8 +143,6 @@ defineExpose({
 .board-frame {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 0;
-  overflow: hidden;
 }
 .board {
   width: 100%;

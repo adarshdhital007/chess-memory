@@ -1,5 +1,5 @@
 export const LEVELS = [
-  { id: 1, name: 'Glimpse', pieces: [4, 5], source: 'random', studySeconds: 10, blurb: 'A handful of pieces. Learn the flow.' },
+  { id: 1, name: 'Glimpse', pieces: [4, 5], source: 'random', studySeconds: 10, blurb: 'Just enough to learn the flow.' },
   { id: 2, name: 'Sketch', pieces: [6, 8], source: 'random', studySeconds: 15, blurb: 'Small scattered positions.' },
   { id: 3, name: 'Outline', pieces: [9, 12], source: 'random', studySeconds: 20, blurb: 'Random positions with no patterns to lean on.' },
   { id: 4, name: 'Endgame', pieces: [8, 16], source: 'games', studySeconds: 25, blurb: 'Late positions from famous games.' },

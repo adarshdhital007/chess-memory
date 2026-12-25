@@ -425,7 +425,7 @@ onBeforeUnmount(() => {
 .btn.danger,
 .btn.danger:hover:not(:disabled) {
   background: var(--bad);
-  color: #fff;
+  color: var(--bg);
 }
 
 .status {
@@ -433,23 +433,24 @@ onBeforeUnmount(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-weight: 650;
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 .status.win {
-  color: var(--accent);
+  color: var(--signal);
 }
 .meta {
   margin-left: auto;
   font-weight: 500;
-  font-size: 0.85rem;
-  color: var(--text-dim);
+  font-size: 0.94rem;
+  color: var(--text-soft);
   text-transform: none;
 }
 .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--signal);
 }
 .dot.busy {
   animation: pulse 0.9s ease-in-out infinite;
@@ -465,11 +466,7 @@ onBeforeUnmount(() => {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 6px 8px;
-  margin-top: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--surface-1);
-  font-size: 0.9rem;
+  font-size: 0.98rem;
 }
 .tag {
   padding: 1px 8px;
@@ -516,27 +513,18 @@ onBeforeUnmount(() => {
 .mlist {
   flex: 1 1 0;
   min-height: 0;
-  margin-top: 12px;
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-  overflow: hidden;
 }
 .mhead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 2.3rem;
-  padding: 0 12px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim);
+  font-size: 0.94rem;
+  font-weight: 600;
 }
 .counts {
   display: flex;
@@ -564,15 +552,14 @@ onBeforeUnmount(() => {
 }
 .empty {
   margin: 0;
-  padding: 22px 12px;
+  padding: 12px 0;
   color: var(--text-dim);
-  font-size: 0.85rem;
-  text-align: center;
+  font-size: 0.94rem;
 }
 .mv-row {
   display: grid;
-  grid-template-columns: 2.6rem 1fr 1fr;
-  height: 1.95rem;
+  grid-template-columns: 2.2rem 1fr 1fr;
+  height: 2.2rem;
   border-bottom: 1px solid var(--line);
 }
 .mv-row:last-child {
@@ -580,12 +567,9 @@ onBeforeUnmount(() => {
 }
 .num {
   display: grid;
-  place-items: center;
-  border-right: 1px solid var(--line);
-  background: var(--surface-2);
+  place-items: center start;
   color: var(--text-dim);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.88rem;
 }
 .mv {
   display: flex;
@@ -596,15 +580,8 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: var(--text);
   text-align: left;
+  border-radius: 8px;
   transition: background 0.1s;
-}
-.mv + .mv {
-  border-left: 1px solid var(--line);
-}
-/* the selected move has no divider: the highlight alone marks it */
-.mv.cur,
-.mv.cur + .mv {
-  border-left-color: transparent;
 }
 .mv.none {
   cursor: default;
@@ -613,7 +590,7 @@ onBeforeUnmount(() => {
   background: var(--surface-2);
 }
 .mv.cur {
-  background: var(--surface-4);
+  background: var(--surface-3);
 }
 .nag {
   font-style: normal;

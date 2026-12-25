@@ -5,9 +5,9 @@ import path from 'node:path'
 const publicDir = path.resolve(process.cwd(), 'public')
 fs.mkdirSync(publicDir, { recursive: true })
 
-const BG = '#141414'
-const LIGHT = '#b3b3b3'
-const DARK = '#808080'
+const BG = '#0e1118'
+const LIGHT = '#dfe3d4'
+const DARK = '#3d7a67'
 
 // 2x2 board on a full-bleed square, `fill` is the share of the canvas it covers
 function board(x, y, size) {

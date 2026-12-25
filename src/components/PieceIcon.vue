@@ -1,13 +1,14 @@
 <script setup>
 defineProps({
-  piece: { type: Object, required: true },
+  piece: { type: Object, default: null }, // null is an empty square
   size: { type: String, default: '1.4em' },
+  tone: { type: String, required: true }, // the square under it: light or dark
 })
 </script>
 
 <template>
-  <span class="cg-wrap piece-icon" :style="{ width: size, height: size }" :title="`${piece.color} ${piece.role}`">
-    <piece :class="[piece.role, piece.color]" />
+  <span class="cg-wrap piece-icon" :class="`on-${tone}`" :style="{ width: size, height: size }" :title="piece ? `${piece.color} ${piece.role}` : 'empty'">
+    <piece v-if="piece" :class="[piece.role, piece.color]" />
   </span>
 </template>
 
@@ -16,6 +17,8 @@ defineProps({
   display: inline-block;
   vertical-align: middle;
   flex: none;
+  padding: 1px;
+  border-radius: 6px;
 }
 .piece-icon piece {
   position: static;

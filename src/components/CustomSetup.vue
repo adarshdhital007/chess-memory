@@ -49,7 +49,7 @@ function shuffle() {
     <template #fill><div id="setup-palette" class="palette-slot" /></template>
 
     <template #actions>
-      <button class="btn primary" :disabled="pieceCount === 0" @click="emit('start', fen)"><Play fill="currentColor" /> Memorize · {{ pieceCount }}</button>
+      <button class="btn primary" :disabled="pieceCount === 0" @click="emit('start', fen)"><Play fill="currentColor" /> Memorize {{ pieceCount }} {{ pieceCount === 1 ? 'piece' : 'pieces' }}</button>
     </template>
   </PracticeLayout>
 </template>
@@ -68,15 +68,16 @@ function shuffle() {
   flex: 1;
   min-width: 0;
   height: 2.9rem;
-  padding: 0 0.75rem;
-  border-radius: 10px;
+  padding: 0 1.1rem;
+  border-radius: 99px;
   border: 1px solid var(--line);
-  background: var(--surface-2);
+  background: var(--surface-1);
   font-family: var(--font-mono);
+  font-stretch: 75%;
   font-size: 16px; /* 16px+ stops ios zooming on focus */
 }
 .fen-row input:focus {
-  border-color: var(--accent);
+  border-color: var(--signal);
   outline: none;
 }
 .fen-row input.invalid {

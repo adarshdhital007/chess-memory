@@ -14,14 +14,14 @@ npm run test:browser # drives Play (only at /chess) in a real browser (see scrip
 
 ## How it works
 
-- **Memory**: levels 1 to 6 (more pieces each level; 4 to 6 use positions from real games), **Custom** (set up a board or paste a FEN). All modes are always open.
+- **Memory**: levels 1 to 6, picked by their stacks (more pieces each level; 4 to 6 use positions from real games), **Your own** (set up a board or paste a FEN). All modes are always open.
 - **Rebuild**: tap a palette piece, then tap squares to place it (tap again to remove), or drag pieces onto the board. Right-click removes a piece. **Redo** restarts the same position, **Clear** empties the board.
-- **Result**: green = correct, red = wrong piece, blue = missing, striped = extra. Accuracy = correct / (pieces in the original + extra pieces).
+- **Result**: every mistake is a coral square: a wrong piece, a pale one that was forgotten, or stripes for one too many. The rest of the board stays as it is. Accuracy = correct / (pieces in the original + extra pieces).
 - **Coordinates**: find the named square in 30 seconds as white, black or random. Best scores are kept per side.
 
 Keyboard: `Space` reveals and ends the study phase early, `Cmd/Ctrl + Enter` checks your board, `O` flips between your board and the original, `Esc` stops a coordinate run.
 
-On phones the settings (mode, level, study time, side) live in a bottom sheet. Drag it down to close it.
+On phones the settings (mode, level, study time, side) live in a bottom sheet, and the level can also be picked under the board. Drag it down to close it.
 
 Everything runs in the browser. Preferences and best scores are saved in localStorage.
 
@@ -38,7 +38,7 @@ The service worker (`scripts/generate-sw.mjs`) precaches every built file and is
 
 ## Stack
 
-Vue 3 + Vite, [Chessground](https://github.com/lichess-org/chessground) (Lichess board and cburnett pieces, GPL-3.0), chess.js (replays the built-in game lines), @vueuse/core, Lucide icons. The board image is Lichess's "grey" theme.
+Vue 3 + Vite, [Chessground](https://github.com/lichess-org/chessground) (Lichess board and cburnett pieces, GPL-3.0), chess.js (replays the built-in game lines), @vueuse/core, Lucide icons. The board is drawn in CSS. Archivo and Martian Mono (SIL OFL 1.1) are in `src/assets/fonts/`, so they work offline too.
 
 ## Layout
 
@@ -53,7 +53,10 @@ src/
     ChessBoard.vue        Chessground wrapper
     PiecePalette.vue      pieces plus Redo and Clear
     ResultSummary.vue, DiffList.vue
-    AppHeader.vue, StudyTimePicker.vue, SideToggle.vue, CustomSetup.vue
+    AppHeader.vue         tabs, and the settings of the mode
+    MemorySettings.vue    LevelTitle, LevelBars, StudyTimePicker
+    PieceIcon.vue, PieceTiles.vue  pieces on small squares of the board
+    SideToggle.vue, CustomSetup.vue
   lib/                    compare, positions, fen, rng, squares
   data/                   levels, opening and game move lists
 scripts/                  generate-sw, generate-pwa-assets, check-games
