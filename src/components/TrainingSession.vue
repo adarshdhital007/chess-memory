@@ -109,11 +109,11 @@ const resultBoard = computed(() => {
       ghosts: [],
     }
   }
+  // only the pieces that were placed: a forgotten square stays empty, and Original shows what was there
   return {
     fen: attempt.value,
     highlights: new Map(sq.map((s) => [s.key, cls(s)])),
-    // ghosts show what belonged on empty squares
-    ghosts: sq.filter((s) => s.status === STATUS.missing).map((s) => ({ key: s.key, piece: s.expected })),
+    ghosts: [],
   }
 })
 

@@ -17,7 +17,7 @@ npm run test:browser # drives Play (only at /chess) in a real browser (see scrip
 - **Memory**: levels 1 to 6, each with a piece as its sign, from a pawn for the easiest to the king for the hardest (4 to 6 use positions from real games), and **Your own** (set up a board or paste a FEN). All modes are always open.
 - **The table beside the board**: one row for each kind of piece with the squares it stands on, white on the left and black on the right. It stays in the same place while you look, while you rebuild, and in the result.
 - **Rebuild**: tap a piece in the table, then tap squares to place it (tap again to remove), or drag pieces onto the board. Right-click removes a piece. **Redo** restarts the same position, **Clear** empties the board.
-- **Result**: every mistake is a coral square: a wrong piece, a pale one that was forgotten, or stripes for one too many. The rest of the board stays as it is. In the table a missed square is coral, and one that you added is crossed out. Accuracy = correct / (pieces in the original + extra pieces).
+- **Result**: every mistake is a coral square: a wrong piece, an empty one for a forgotten piece, or stripes for one too many. The rest of the board stays as it is. In the table a missed square is coral, and one that you added is crossed out. Accuracy = correct / (pieces in the original + extra pieces).
 - **Coordinates**: find the named square in 30 seconds as white, black or random. Best scores are kept per side.
 
 Keyboard: `Space` reveals and ends the study phase early, `Cmd/Ctrl + Enter` checks your board, `O` flips between your board and the original, `Esc` stops a coordinate run.
