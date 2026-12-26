@@ -35,6 +35,7 @@
   --settle: cubic-bezier(0.22, 1, 0.36, 1);
   /* a thin light line round a piece beside the board, as its black parts would be lost on the dark panel */
   --outline: drop-shadow(1px 0 #ececec) drop-shadow(-1px 0 #ececec) drop-shadow(0 1px #ececec) drop-shadow(0 -1px #ececec);
+  --outline-picked: drop-shadow(2px 0 var(--signal)) drop-shadow(-2px 0 var(--signal)) drop-shadow(0 2px var(--signal)) drop-shadow(0 -2px var(--signal));
 
   color-scheme: dark;
   font-family: var(--font-body);
@@ -102,22 +103,13 @@ button::-moz-focus-inner {
   font-stretch: 78%;
 }
 
-/* the one sign for what is picked, everywhere: a short green line under it */
+/* a picked piece has a green outline in place of the light one */
 .picked {
-  position: relative;
-}
-.picked::after {
-  content: '';
-  position: absolute;
-  left: 16%;
-  right: 16%;
-  bottom: 0;
-  height: 3px;
-  border-radius: 99px;
-  background: var(--signal);
+  --outline: var(--outline-picked);
 }
 /* one of a few words to pick from */
 .choice {
+  position: relative;
   height: 2rem;
   padding: 0 0 0.35rem;
   font-size: 0.98rem;
@@ -130,9 +122,14 @@ button::-moz-focus-inner {
 .choice.picked {
   color: var(--text);
 }
+/* a word has no outline, so a picked one has a green line under it */
 .choice.picked::after {
-  left: 0;
-  right: 0;
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--signal);
 }
 
 /* a slim pill, solid for the main action and outlined for the rest */

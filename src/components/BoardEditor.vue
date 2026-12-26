@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import ChessBoard from './ChessBoard.vue'
 import PiecePalette from './PiecePalette.vue'
 import { EMPTY_FEN, fenToPieces } from '../lib/fen.js'
@@ -63,9 +63,26 @@ function onBoardPress(e) {
   sync()
 }
 
+// a press only picks the piece. it is in the hand once the pointer has moved this many px
+const DRAG = 5
+let stopWaiting = null
+
 function onPaletteDrag(piece, e) {
-  api()?.dragNewPiece(piece, e, true)
+  stopWaiting?.()
+  const [x, y] = pointerPos(e)
+  const waiting = new AbortController()
+  stopWaiting = () => waiting.abort()
+  const on = (type, fn) => document.addEventListener(type, fn, { signal: waiting.signal, passive: true })
+  const onMove = (move) => {
+    const [mx, my] = pointerPos(move)
+    if (Math.hypot(mx - x, my - y) < DRAG) return
+    stopWaiting()
+    api()?.dragNewPiece(piece, move, true)
+  }
+  for (const type of ['mousemove', 'touchmove']) on(type, onMove)
+  for (const type of ['mouseup', 'touchend', 'touchcancel']) on(type, stopWaiting)
 }
+onBeforeUnmount(() => stopWaiting?.())
 
 defineExpose({ clear })
 </script>

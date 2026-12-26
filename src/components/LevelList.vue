@@ -60,6 +60,9 @@ button {
   height: 48%;
   stroke-width: 1.75;
 }
+.pen.picked {
+  color: var(--signal);
+}
 .name {
   font-size: 1.2rem;
   font-weight: 600;
