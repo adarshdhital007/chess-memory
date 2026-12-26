@@ -35,7 +35,6 @@
   --settle: cubic-bezier(0.22, 1, 0.36, 1);
   /* a thin light line round a piece beside the board, as its black parts would be lost on the dark panel */
   --outline: drop-shadow(1px 0 #ececec) drop-shadow(-1px 0 #ececec) drop-shadow(0 1px #ececec) drop-shadow(0 -1px #ececec);
-  --outline-picked: drop-shadow(2px 0 var(--signal)) drop-shadow(-2px 0 var(--signal)) drop-shadow(0 2px var(--signal)) drop-shadow(0 -2px var(--signal));
 
   color-scheme: dark;
   font-family: var(--font-body);
@@ -105,7 +104,8 @@ button::-moz-focus-inner {
 
 /* a picked piece has a green outline in place of the light one */
 .picked {
-  --outline: var(--outline-picked);
+  --outline: none;
+  --shape: block;
 }
 /* one of a few words to pick from */
 .choice {
