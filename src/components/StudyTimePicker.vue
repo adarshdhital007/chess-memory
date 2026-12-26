@@ -11,6 +11,7 @@ const more = computed(() => STEPS.find((s) => s > seconds.value))
 
 <template>
   <div class="time" role="group" aria-label="Study time">
+    <span class="label">Time to look</span>
     <button aria-label="Less time" :disabled="!less" @click="seconds = less"><Minus :size="16" /></button>
     <span class="val" aria-live="polite">{{ seconds }} seconds</span>
     <button aria-label="More time" :disabled="!more" @click="seconds = more"><Plus :size="16" /></button>
@@ -19,12 +20,14 @@ const more = computed(() => STEPS.find((s) => s > seconds.value))
 
 <style scoped>
 .time {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   height: 2.4rem;
-  padding: 0 3px;
-  border-radius: 99px;
-  background: var(--surface-2);
+  font-size: 0.98rem;
+}
+.label {
+  margin-right: auto;
+  color: var(--text-soft);
 }
 button {
   display: grid;
@@ -33,14 +36,15 @@ button {
   height: 2rem;
   padding: 0;
   border-radius: 50%;
+  border: 1px solid var(--line);
   color: var(--text-soft);
   transition:
-    background 0.15s,
+    border-color 0.15s,
     color 0.15s;
 }
 button:hover:not(:disabled),
 button:focus-visible {
-  background: var(--surface-4);
+  border-color: var(--text-dim);
   color: var(--text);
 }
 button:disabled {
@@ -49,9 +53,8 @@ button:disabled {
 }
 /* as wide as the longest, so the buttons stay under the finger */
 .val {
-  width: 6rem;
+  width: 6.4rem;
   text-align: center;
-  font-size: 0.94rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

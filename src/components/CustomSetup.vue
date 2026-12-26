@@ -1,5 +1,4 @@
 <script setup>
-import { Play } from '@lucide/vue'
 import { ref, computed, watch } from 'vue'
 import PracticeLayout from './PracticeLayout.vue'
 import BoardEditor from './BoardEditor.vue'
@@ -12,6 +11,7 @@ const props = defineProps({ initial: { type: String, required: true } })
 const emit = defineEmits(['start'])
 
 const fen = ref(props.initial)
+const editor = ref(null)
 const fenInput = ref(props.initial)
 const fenError = ref(null)
 const pieceCount = computed(() => countPieces(fen.value))
@@ -37,19 +37,20 @@ function shuffle() {
   <PracticeLayout :fill-min="124">
     <template #header><slot name="header" /></template>
     <template #board>
-      <BoardEditor v-model="fen" palette-target="#setup-palette" palette-big />
+      <BoardEditor ref="editor" v-model="fen" palette-target="#setup-palette" />
     </template>
 
     <div class="fen-row">
       <input v-model="fenInput" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste a FEN" aria-label="FEN" :class="{ invalid: fenError }" :title="fenError || ''" @keydown.enter="applyFen" @blur="applyFen" />
       <button class="btn" @click="shuffle">Random</button>
+      <button class="btn" title="Remove every piece from the board" @click="editor.clear()">Clear</button>
     </div>
     <small v-if="fenError" class="error">{{ fenError }}</small>
 
     <template #fill><div id="setup-palette" class="palette-slot" /></template>
 
     <template #actions>
-      <button class="btn primary" :disabled="pieceCount === 0" @click="emit('start', fen)"><Play fill="currentColor" /> Memorize {{ pieceCount }} {{ pieceCount === 1 ? 'piece' : 'pieces' }}</button>
+      <button class="btn primary" :disabled="pieceCount === 0" @click="emit('start', fen)">Memorize {{ pieceCount }} {{ pieceCount === 1 ? 'piece' : 'pieces' }}</button>
     </template>
   </PracticeLayout>
 </template>
@@ -67,11 +68,11 @@ function shuffle() {
 .fen-row input {
   flex: 1;
   min-width: 0;
-  height: 2.9rem;
+  height: 2.4rem;
   padding: 0 1.1rem;
   border-radius: 99px;
   border: 1px solid var(--line);
-  background: var(--surface-1);
+  background: none;
   font-family: var(--font-mono);
   font-stretch: 75%;
   font-size: 16px; /* 16px+ stops ios zooming on focus */

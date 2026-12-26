@@ -1,22 +1,20 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import ChessBoard from './ChessBoard.vue'
 import PiecePalette from './PiecePalette.vue'
-import { EMPTY_FEN } from '../lib/fen.js'
+import { EMPTY_FEN, fenToPieces } from '../lib/fen.js'
 
 const fen = defineModel({ type: String, default: EMPTY_FEN })
 defineProps({
   coordinates: { type: Boolean, default: true },
   paletteTarget: { type: String, default: null },
-  paletteBig: { type: Boolean, default: false },
-  redo: { type: Boolean, default: false },
   highlights: { type: Map, default: () => new Map() },
   ghosts: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['redo'])
 
 const board = ref(null)
 const tool = ref('move')
+const items = computed(() => [...fenToPieces(fen.value)].map(([key, piece]) => ({ key, piece })))
 
 const api = () => board.value?.api()
 const sync = () => (fen.value = board.value.getFen())
@@ -69,6 +67,7 @@ function onPaletteDrag(piece, e) {
   api()?.dragNewPiece(piece, e, true)
 }
 
+defineExpose({ clear })
 </script>
 
 <template>
@@ -77,7 +76,7 @@ function onPaletteDrag(piece, e) {
       <ChessBoard ref="board" :fen="fen" editable :coordinates="coordinates" :highlights="highlights" :ghosts="ghosts" @change="(f) => (fen = f)" />
     </div>
     <Teleport defer :to="paletteTarget || 'body'" :disabled="!paletteTarget">
-      <PiecePalette :tool="tool" :big="paletteBig" @pick="(t) => (tool = t)" :redo="redo" @drag="onPaletteDrag" @redo="emit('redo')" @clear="clear" />
+      <PiecePalette :tool="tool" :items="items" @pick="(t) => (tool = t)" @drag="onPaletteDrag" />
     </Teleport>
   </div>
 </template>

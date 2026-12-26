@@ -521,9 +521,8 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.94rem;
+  padding-bottom: 6px;
+  font-size: 0.98rem;
   font-weight: 600;
 }
 .counts {
@@ -560,10 +559,6 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: 2.2rem 1fr 1fr;
   height: 2.2rem;
-  border-bottom: 1px solid var(--line);
-}
-.mv-row:last-child {
-  border-bottom: none;
 }
 .num {
   display: grid;

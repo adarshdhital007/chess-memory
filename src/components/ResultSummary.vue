@@ -5,8 +5,6 @@ const props = defineProps({ result: { type: Object, required: true } })
 const view = defineModel('view', { type: String, default: 'mine' })
 
 const total = computed(() => props.result.squares.length)
-// one tick for each piece: the right ones first
-const ticks = computed(() => Array.from({ length: total.value }, (_, i) => i < props.result.counts.correct))
 const summary = computed(() => {
   const { correct, incorrect, missing, extra } = props.result.counts
   // no-break spaces, so that a number stays with its word when the line wraps
@@ -22,46 +20,37 @@ const verdict = computed(() => {
   if (a >= 25) return 'Fuzzy picture'
   return 'Look again'
 })
+const VIEWS = [
+  { id: 'mine', text: 'Yours' },
+  { id: 'original', text: 'Original' },
+]
 </script>
 
 <template>
   <div class="summary">
-    <div class="score">
-      <strong class="wide">{{ result.accuracy }}<small>%</small></strong>
-      <div>
-        <h3 class="wide">{{ verdict }}</h3>
-        <p>{{ summary }}</p>
-      </div>
-    </div>
-    <div class="ticks" aria-hidden="true"><i v-for="(isRight, i) in ticks" :key="i" :class="{ slip: !isRight }" /></div>
-
+    <strong class="score wide">{{ result.accuracy }}<small>%</small></strong>
     <div class="toggle" role="tablist" aria-label="Board shown">
-      <button role="tab" :aria-selected="view === 'mine'" :class="{ on: view === 'mine' }" @click="view = 'mine'">
-        Yours
-      </button>
-      <button role="tab" :aria-selected="view === 'original'" :class="{ on: view === 'original' }" @click="view = 'original'">
-        Original
-      </button>
+      <button v-for="v in VIEWS" :key="v.id" role="tab" class="choice" :aria-selected="view === v.id" :class="{ picked: view === v.id }" @click="view = v.id">{{ v.text }}</button>
     </div>
-
+    <div class="words">
+      <h3 class="wide">{{ verdict }}</h3>
+      <p>{{ summary }}</p>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .summary {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
 }
 .score {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.score strong {
-  font-size: 5rem;
+  font-size: 4.6rem;
   font-weight: 600;
-  line-height: 0.85;
+  line-height: 0.8;
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
   color: var(--signal);
@@ -70,6 +59,13 @@ const verdict = computed(() => {
   margin-left: 0.04em;
   font-size: 0.5em;
   letter-spacing: 0;
+}
+.toggle {
+  display: flex;
+  gap: 1.1rem;
+}
+.words {
+  flex-basis: 100%;
 }
 h3 {
   margin: 0;
@@ -84,67 +80,19 @@ p {
   text-wrap: balance;
   font-variant-numeric: tabular-nums;
 }
-.ticks {
-  display: flex;
-  gap: 3px;
-}
-.ticks i {
-  flex: 1;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--signal);
-}
-.ticks i.slip {
-  background: var(--bad);
-}
-
-.toggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 99px;
-  background: var(--surface-2);
-}
-.toggle button {
-  height: 2.1rem;
-  border-radius: 99px;
-  font-weight: 600;
-  font-size: 0.94rem;
-  color: var(--text-dim);
-  transition: color 0.15s;
-}
-.toggle button:hover,
-.toggle button:focus-visible {
-  color: var(--text);
-}
-.toggle button.on {
-  background: var(--surface-4);
-  color: var(--text);
-}
 
 @media (max-width: 760px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 4/5) {
   .summary {
-    flex: none;
-    gap: 12px;
+    gap: 12px 16px;
   }
   .score {
-    flex-direction: row;
-    align-items: center;
-    gap: 16px;
-    padding: 4px 4px 0;
-  }
-  .score strong {
-    font-size: 3.6rem;
+    font-size: min(3.6rem, 15.5vw);
   }
   h3 {
     font-size: 1.15rem;
   }
   p {
-    font-size: 0.9rem;
-  }
-  .ticks i {
-    height: 7px;
+    font-size: 0.94rem;
   }
 }
 </style>

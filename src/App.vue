@@ -13,8 +13,7 @@ import PlayEngine from './components/PlayEngine.vue'
 import LevelPicker from './components/LevelPicker.vue'
 import SideToggle from './components/SideToggle.vue'
 import AppHeader from './components/AppHeader.vue'
-import LevelTitle from './components/LevelTitle.vue'
-import LevelBars from './components/LevelBars.vue'
+import LevelGrid from './components/LevelGrid.vue'
 import IntroDialog from './components/IntroDialog.vue'
 
 const CUSTOM_DEFAULT_SECONDS = 30
@@ -128,15 +127,14 @@ newRound()
 
     <!-- phones: under the board before a round, where the settings are in the sheet -->
     <template #ready>
-      <LevelTitle :mode="mode" />
-      <LevelBars v-if="level" v-model="mode" class="ready-bars" />
+      <LevelGrid v-model="mode" />
     </template>
 
     <template #result-actions>
       <button v-if="mode === 'custom'" class="btn" @click="editing = true">Edit</button>
       <button v-if="level" class="btn round-on-phone" aria-label="Retry" title="Study the same position again" @click="again(true)"><RotateCcw /> <span>Retry</span></button>
       <button v-if="level" class="btn primary" @click="newRound">Next position</button>
-      <button v-else class="btn primary" @click="again(true)"><RotateCcw /> Try again</button>
+      <button v-else class="btn primary" @click="again(true)">Try again</button>
     </template>
   </TrainingSession>
 </template>

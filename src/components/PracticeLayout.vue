@@ -56,6 +56,7 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
 <template>
   <div class="layout" :class="{ focus, tall }">
     <div class="map" aria-hidden="true"><span class="lines" /><span class="signal" /></div>
+    <div class="card" aria-hidden="true" />
     <Transition name="scrim">
       <div v-if="isPhone && sheetOpen" class="scrim" aria-hidden="true" @pointerdown="close" />
     </Transition>
@@ -90,14 +91,19 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
 </template>
 
 <style scoped>
+/* one card: the board on the left, and everything else in the panel beside it */
 .layout {
-  --panel-w: 340px;
   --pad: 22px;
+  --in: 1.5rem;
+  --panel-w: clamp(23rem, 34vw, 25rem);
+  /* whole px for each square, so the board fills its side of the card exactly */
+  --board: round(down, min(100dvh - 2 * var(--pad) - 2px, 100vw - 2 * var(--pad) - var(--panel-w) - 2px), 8px);
   position: relative;
   isolation: isolate;
   height: 100dvh;
+  padding-block: calc((100dvh - var(--board)) / 2);
   display: grid;
-  grid-template-columns: minmax(0, calc(100dvh - 2 * var(--pad))) var(--panel-w);
+  grid-template-columns: var(--board) var(--panel-w);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
     'board head'
@@ -105,10 +111,16 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
     'board fill'
     'board actions';
   justify-content: center;
-  gap: 0 32px;
-  padding: var(--pad);
 }
-/* the contour map of adarshdhital.me, quiet behind everything */
+.card {
+  grid-area: 1 / 1 / -1 / -1;
+  z-index: -1;
+  margin: -1px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-1);
+}
+/* the contour map of adarshdhital.me, quiet behind the card */
 .map,
 .map span {
   position: absolute;
@@ -117,7 +129,7 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   pointer-events: none;
 }
 .map {
-  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.25) 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000, rgb(0 0 0 / 0.35) 55%, transparent 90%);
 }
 .map .lines {
   background: var(--text-dim);
@@ -144,26 +156,25 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  margin-bottom: 20px;
+  gap: 1.1rem;
+  margin: calc(var(--in) - 0.4rem) var(--in) 1.5rem;
 }
 .layout.tall .head {
   grid-row: 1 / 4;
-  gap: 30px;
+  margin-bottom: 1.1rem;
 }
 /* above the panel, so a piece dragged from the palette is seen on its whole way */
 .board-area {
   grid-area: board;
   position: relative;
   z-index: 3;
-  container-type: size;
   min-width: 0;
   min-height: 0;
-  display: grid;
-  place-items: center;
+  /* as round as the card on its outer side */
+  --round-tl: 9px;
+  --round-bl: 9px;
 }
 .board-box {
-  width: min(100cqw, 100cqh);
   aspect-ratio: 1;
 }
 .body {
@@ -171,8 +182,11 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 0.75rem;
+  margin: 0 var(--in) 1.5rem;
+}
+.layout.focus .body {
+  margin-top: var(--in);
 }
 /* an empty body takes no room */
 .body:empty {
@@ -183,8 +197,10 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 18px;
+  gap: 0.6rem;
+  margin: 0 var(--in) 1.1rem calc(var(--in) - 8px);
+  /* the drawings of the pieces reach a little to the left of the text, and must not be cut there */
+  padding-left: 8px;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--surface-3) transparent;
@@ -194,40 +210,36 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-.actions :deep(.btn:not(.icon)) {
-  flex: 1;
+  gap: 0.4rem;
+  margin: 0 var(--in) var(--in);
 }
 .grab {
   display: none;
 }
-.actions .menu-btn {
-  flex: none;
-  gap: 6px;
-  padding: 0 18px;
-  max-width: 48%;
-  white-space: nowrap;
-}
-.actions .menu-btn span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 @media (max-width: 760px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 4/5) {
+  /* phones: the board from edge to edge, everything else under it */
   .layout {
+    --in: 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+    gap: 14px;
+    padding: env(safe-area-inset-top) 0 calc(14px + env(safe-area-inset-bottom));
   }
-  /* the board covers the top, so here the map is at the foot */
+  .card {
+    display: none;
+  }
+  /* only at the foot, never behind the pieces */
   .map {
-    mask-image: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.3) 45%, transparent 75%);
+    mask-image: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent 22%);
   }
   .body,
+  .layout.focus .body,
+  .actions {
+    margin: 0 var(--in);
+  }
   .fill {
-    margin-bottom: 0;
+    margin: 0 var(--in) 0 calc(var(--in) - 8px);
   }
   .stage {
     flex: 1 1 0;
@@ -235,15 +247,15 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
     container-type: size;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }
   .board-area {
-    container-type: normal;
-    display: block;
+    --round-tl: 0;
+    --round-bl: 0;
   }
   /* full width unless the height left after the body is smaller */
   .board-box {
-    width: min(100cqw, calc(100cqh - var(--body-h) - var(--fill-min) - 24px));
+    width: min(100cqw, calc(100cqh - var(--body-h) - var(--fill-min) - 28px));
     margin: 0 auto;
   }
   .body {
@@ -261,13 +273,26 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
   }
   .actions {
     z-index: 4;
+    gap: 8px;
   }
   .actions :deep(.btn) {
     height: 3.2rem;
     font-size: 1rem;
   }
+  .actions :deep(.btn:not(.icon)) {
+    flex: 1;
+  }
   .actions :deep(.btn.icon) {
     width: 3.2rem;
+  }
+  .actions .menu-btn {
+    flex: none;
+    padding: 0 18px;
+    max-width: 48%;
+  }
+  .actions .menu-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   /* only its sign, so all of the buttons fit in one row and the board stays large */
   .actions :deep(.btn.round-on-phone) {
@@ -299,9 +324,9 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
     right: 0;
     bottom: 0;
     z-index: 60;
-    gap: 22px;
+    gap: 18px;
     margin: 0;
-    padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+    padding: 10px 20px calc(18px + env(safe-area-inset-bottom));
     border-radius: 24px 24px 0 0;
     background: var(--surface-1);
     touch-action: none;
@@ -325,19 +350,35 @@ const { height: bodyHeight } = useElementSize(body, undefined, { box: 'border-bo
     background: var(--surface-4);
   }
 }
+/* the smallest phones: all buttons still in one row */
+@media (max-width: 350px) {
+  .actions {
+    gap: 6px;
+  }
+  .actions :deep(.btn) {
+    height: 2.8rem;
+    padding: 0 10px;
+    font-size: 0.9rem;
+  }
+  .actions :deep(.btn.icon),
+  .actions :deep(.btn.round-on-phone) {
+    width: 2.8rem;
+  }
+}
 /* a phone on its side */
 @media (max-height: 480px) and (min-aspect-ratio: 4/5) {
   .layout {
-    --pad: 14px;
+    --pad: 12px;
+    --in: 14px;
   }
-  .layout .head,
-  .layout.tall .head {
-    gap: 10px;
-    margin-bottom: 12px;
+  .head {
+    gap: 8px;
+    margin-bottom: 10px;
   }
+  .layout.tall .head,
   .body,
   .fill {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 }
 </style>

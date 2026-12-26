@@ -1,5 +1,4 @@
 <script setup>
-import { Play, Square, RotateCcw } from '@lucide/vue'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import PracticeLayout from './PracticeLayout.vue'
 import ChessBoard from './ChessBoard.vue'
@@ -164,12 +163,9 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
-    <div v-if="phase === 'running'" class="now">
-      <div class="pair">
-        <p class="big wide">{{ score }} <small>found</small></p>
-        <p class="clock wide">{{ countdown.secondsLeft.value }}<small>s</small></p>
-      </div>
-      <div class="track"><div class="fill-bar" :style="{ transform: `scaleX(${countdown.progress.value})` }" /></div>
+    <div v-if="phase === 'running'" class="pair">
+      <p class="big wide">{{ score }} <small>found</small></p>
+      <p class="clock wide" :class="{ urgent: countdown.secondsLeft.value <= 3 }">{{ countdown.secondsLeft.value }} <small>seconds</small></p>
     </div>
     <div v-else-if="phase === 'done'">
       <p class="big wide">{{ lastScore }} <small>found in {{ DURATION }} seconds</small></p>
@@ -215,12 +211,9 @@ onBeforeUnmount(() => {
 
     <template #actions>
       <template v-if="phase === 'running'">
-        <button class="btn" title="Stop (Esc)" @click="stop"><Square :size="16" fill="currentColor" /> Stop <kbd>esc</kbd></button>
+        <button class="btn" title="Esc" @click="stop">Stop</button>
       </template>
-      <button v-else class="btn primary" @click="start">
-        <component :is="phase === 'done' ? RotateCcw : Play" :fill="phase === 'done' ? 'none' : 'currentColor'" />
-        {{ phase === 'done' ? 'Again' : 'Start' }} <kbd>space</kbd>
-      </button>
+      <button v-else class="btn primary" title="Space" @click="start">{{ phase === 'done' ? 'Again' : 'Start' }}</button>
     </template>
   </PracticeLayout>
 </template>
@@ -313,11 +306,6 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
-.now {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 .pair {
   display: flex;
   align-items: baseline;
@@ -325,31 +313,32 @@ onBeforeUnmount(() => {
 }
 .pair.even {
   justify-content: flex-start;
-  gap: 28px;
+  gap: 1.75rem;
 }
 .big,
 .clock {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 0.6rem;
   margin: 0;
-  font-size: 5rem;
+  font-size: 4.6rem;
   font-weight: 600;
-  line-height: 0.85;
-  letter-spacing: -0.04em;
+  line-height: 0.8;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
   color: var(--signal);
 }
 .pair.even .big {
+  flex-direction: column;
   font-size: 3.4rem;
 }
-.pair.even .big {
-  flex-direction: column;
-}
 .clock {
-  gap: 3px;
+  gap: 0.5rem;
   font-size: 2.2rem;
   color: var(--text);
+}
+.clock.urgent {
+  color: var(--bad);
 }
 .big small,
 .clock small {
@@ -360,7 +349,7 @@ onBeforeUnmount(() => {
   color: var(--text-soft);
 }
 .note {
-  margin: 14px 0 0;
+  margin: 0.9rem 0 0;
   font-size: 0.98rem;
   line-height: 1.45;
   color: var(--text-soft);
@@ -369,23 +358,10 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: var(--signal);
 }
-.track {
-  height: 4px;
-  border-radius: 99px;
-  background: var(--surface-3);
-  overflow: hidden;
-}
-.fill-bar {
-  height: 100%;
-  background: var(--signal);
-  transform-origin: left;
-}
-
 .list-head {
   flex: none;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.94rem;
+  padding-bottom: 6px;
+  font-size: 0.98rem;
   font-weight: 600;
 }
 .list-head span {
@@ -415,9 +391,8 @@ onBeforeUnmount(() => {
 .miss {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
+  gap: 0.75rem;
+  padding: 0.45rem 0;
 }
 .m-want {
   width: 2.2rem;
@@ -443,8 +418,7 @@ onBeforeUnmount(() => {
   grid-template-columns: 2.4rem 1fr auto;
   align-items: center;
   gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 0.45rem 0;
 }
 .g-score {
   font-size: 1.5rem;

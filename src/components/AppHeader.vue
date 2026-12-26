@@ -82,22 +82,21 @@ function setTab(tab) {
   position: relative;
   flex: none;
   display: flex;
-  gap: 22px;
-  border-bottom: 1px solid var(--line);
+  gap: 1.4rem;
 }
 .thumb {
   position: absolute;
   left: 0;
-  bottom: -1px;
+  bottom: 0;
   width: 100px;
-  height: 2px;
+  height: 3px;
   background: var(--signal);
   transform-origin: left;
   transition: transform 0.32s var(--settle);
 }
 .tabs button {
-  height: 2.6rem;
-  padding: 0 0 0.35rem;
+  height: 2rem;
+  padding: 0 0 0.5rem;
   font-weight: 600;
   font-size: 1.05rem;
   color: var(--text-dim);
@@ -145,16 +144,15 @@ function setTab(tab) {
   position: absolute;
   z-index: 100;
   top: calc(100% + 8px);
-  left: -16px;
-  right: -8px;
+  left: -0.9rem;
+  right: -0.9rem;
   display: flex;
-  height: 21rem;
-  padding: 18px 16px 16px;
-  border-radius: 18px;
+  height: min(28rem, 100dvh - 7rem);
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   background: var(--surface-1);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 24px 60px -12px rgb(0 0 0 / 0.8);
+  box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.8);
 }
 .pop-enter-active,
 .pop-leave-active {
@@ -172,7 +170,7 @@ function setTab(tab) {
 .row {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
   min-height: 2.4rem;

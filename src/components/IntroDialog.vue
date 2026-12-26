@@ -25,7 +25,7 @@ const ALL = [
     target: '.head',
     drawer: true, // a bottom sheet on phones, so it is opened for this step
     title: 'Modes and settings',
-    body: 'Pick a level by its stack: the taller it is, the more pieces. Under it you set how long you may look.',
+    body: 'Pick a level: the pawn is the easiest, the king the hardest. Under them you set how long you may look.',
   },
   {
     target: '.actions .menu-btn',

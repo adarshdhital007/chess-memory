@@ -1,10 +1,8 @@
 import { ref, computed, onBeforeUnmount } from 'vue'
 
-// raf based so the bar is smooth and time stays accurate when frames drop
+// raf based, so the time stays accurate when frames drop
 export function useCountdown(onExpire) {
-  const duration = ref(0)
   const remaining = ref(0)
-  const running = ref(false)
   let endAt = 0
   let frame = 0
 
@@ -20,23 +18,18 @@ export function useCountdown(onExpire) {
 
   function start(seconds) {
     stop()
-    duration.value = seconds * 1000
-    remaining.value = duration.value
-    endAt = performance.now() + duration.value
-    running.value = true
+    remaining.value = seconds * 1000
+    endAt = performance.now() + remaining.value
     frame = requestAnimationFrame(tick)
   }
 
   function stop() {
-    running.value = false
     cancelAnimationFrame(frame)
   }
 
-  const elapsed = computed(() => duration.value - remaining.value)
-  const progress = computed(() => (duration.value ? remaining.value / duration.value : 0))
   const secondsLeft = computed(() => Math.ceil(remaining.value / 1000))
 
   onBeforeUnmount(stop)
 
-  return { start, stop, running, remaining, elapsed, progress, secondsLeft }
+  return { start, stop, secondsLeft }
 }

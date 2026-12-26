@@ -26,8 +26,8 @@ const autoShapes = () => [
 ]
 
 // a highlight on a corner square is told which corner it is in, to be as round as the board there
-const CORNERS = { a8: 'cm-tl', h8: 'cm-tr', a1: 'cm-bl', h1: 'cm-br' }
-const FLIPPED = { a8: 'cm-br', h8: 'cm-bl', a1: 'cm-tr', h1: 'cm-tl' }
+const CORNERS = { a8: 'cm-tl', a1: 'cm-bl' }
+const FLIPPED = { h1: 'cm-tl', h8: 'cm-bl' }
 function customSquares() {
   const corners = props.orientation === 'white' ? CORNERS : FLIPPED
   return new Map([...toRaw(props.highlights)].map(([key, name]) => [key, corners[key] ? `${name} ${corners[key]}` : name]))
@@ -69,7 +69,8 @@ function mount() {
     coordinates: props.coordinates,
     viewOnly: !props.editable,
     disableContextMenu: true,
-    animation: { enabled: true, duration: 180 },
+    // a piece that is put on the board is there at once
+    animation: { enabled: !props.editable, duration: 180 },
     highlight: { lastMove: false, check: false, custom: customSquares() },
     movable: { free: true, color: props.editable ? 'both' : undefined, showDests: false },
     premovable: { enabled: false },

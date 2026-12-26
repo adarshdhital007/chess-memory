@@ -26,19 +26,28 @@
   --text-dim: #8a94a9;
   --signal: #14ba90;
   --bad: #ff7d6b;
-  /* the board, and every small square with a piece on it */
+  /* the board */
   --sq-light: #dfe3d4;
   --sq-dark: #3d7a67;
 
   --font-body: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'Martian Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
   --settle: cubic-bezier(0.22, 1, 0.36, 1);
+  /* a thin light line round a piece beside the board, as its black parts would be lost on the dark panel */
+  --outline: drop-shadow(1px 0 #ececec) drop-shadow(-1px 0 #ececec) drop-shadow(0 1px #ececec) drop-shadow(0 -1px #ececec);
 
   color-scheme: dark;
   font-family: var(--font-body);
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+}
+
+/* on large windows everything grows with the board. phones keep the size of the system */
+@media (min-width: 761px) and (min-aspect-ratio: 4/5) {
+  :root {
+    font-size: clamp(100%, min(2.2vh, 1.42vw), 175%);
+  }
 }
 
 * {
@@ -93,31 +102,67 @@ button::-moz-focus-inner {
   font-stretch: 78%;
 }
 
+/* the one sign for what is picked, everywhere: a short green line under it */
+.picked {
+  position: relative;
+}
+.picked::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 0;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--signal);
+}
+/* one of a few words to pick from */
+.choice {
+  height: 2rem;
+  padding: 0 0 0.35rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  transition: color 0.15s;
+}
+.choice:hover,
+.choice:focus-visible,
+.choice.picked {
+  color: var(--text);
+}
+.choice.picked::after {
+  left: 0;
+  right: 0;
+}
+
+/* a slim pill, solid for the main action and outlined for the rest */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  height: 2.9rem;
-  padding: 0 1.25rem;
+  height: 2.4rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
   border-radius: 99px;
-  background: var(--surface-2);
   font-weight: 600;
   font-size: 0.98rem;
   white-space: nowrap;
   transition:
     background 0.15s,
+    border-color 0.15s,
     color 0.15s,
     transform 0.1s;
 }
 /* there is no focus ring, so a button reached by keyboard looks like one under the mouse */
 .btn:focus-visible {
-  background: var(--surface-4);
+  border-color: var(--text-dim);
 }
 .btn:active:not(:disabled) {
   transform: scale(0.98);
 }
 .btn.primary {
+  border-color: transparent;
   background: var(--text);
   color: var(--bg);
 }
@@ -126,15 +171,16 @@ button::-moz-focus-inner {
 }
 @media (hover: hover) {
   .btn:hover:not(:disabled) {
-    background: var(--surface-3);
+    border-color: var(--text-dim);
   }
   .btn.primary:hover:not(:disabled) {
+    border-color: transparent;
     background: #fff;
   }
 }
 .btn.icon {
   flex: 0 0 auto;
-  width: 2.9rem;
+  width: 2.4rem;
   padding: 0;
   color: var(--text-soft);
 }
@@ -143,28 +189,21 @@ button::-moz-focus-inner {
   cursor: not-allowed;
 }
 .btn svg {
-  width: 18px;
-  height: 18px;
+  width: 1.05rem;
+  height: 1.05rem;
   flex: none;
-}
-
-kbd {
-  font-family: var(--font-mono);
-  font-stretch: 78%;
-  font-size: 0.78rem;
-  font-weight: 400;
-  opacity: 0.6;
-}
-@media (hover: none) {
-  kbd {
-    display: none;
-  }
 }
 
 /* a tournament board: a8 is light. drawn, so it stays sharp at every size */
 cg-board {
   background: repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%) 0 0 / 25% 25%;
-  border-radius: 8px;
+  border-radius: var(--round-tl, 0) 0 0 var(--round-bl, 0);
+}
+/* whole px for each square: what is left over goes to both sides */
+cg-container {
+  left: 0;
+  right: 0;
+  margin: 0 auto;
 }
 .cg-wrap coords {
   font-family: var(--font-body);
@@ -226,10 +265,8 @@ cg-board square.cm-hit {
   background: var(--signal);
 }
 /* a highlight in a corner follows the round corner of the board */
-cg-board square.cm-tl { border-top-left-radius: 8px; }
-cg-board square.cm-tr { border-top-right-radius: 8px; }
-cg-board square.cm-bl { border-bottom-left-radius: 8px; }
-cg-board square.cm-br { border-bottom-right-radius: 8px; }
+cg-board square.cm-tl { border-top-left-radius: var(--round-tl, 0); }
+cg-board square.cm-bl { border-bottom-left-radius: var(--round-bl, 0); }
 cg-board square.cm-focus {
   box-shadow: inset 0 0 0 4px var(--bg);
 }
@@ -251,14 +288,6 @@ cg-board square.oc.move-dest {
   background: radial-gradient(transparent 0 79%, rgb(14 17 24 / 0.42) 80%);
 }
 
-/* one small square with a piece on it, as in the palette and the lists */
-.on-light {
-  background: var(--sq-light);
-}
-.on-dark {
-  background: var(--sq-dark);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -275,6 +304,6 @@ html .cg-wrap coords.files {
 
 /* bigger file letters and rank numbers */
 html .cg-wrap coords {
-  font-size: clamp(14px, 2.4vmin, 22px);
+  font-size: clamp(12px, 2vmin, 18px);
   font-weight: 700;
 }
